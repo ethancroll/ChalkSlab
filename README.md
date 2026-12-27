@@ -13,3 +13,5 @@ The idea for ChalkSlab was to have a whiteboard that goes where you do. Syncing 
 - [ ] set up the release cd
 - [ ] add updating in the web ui
 - [ ] add native Tailscale integration
+- [ ] add database backups
+- [ ] figure out version testing
