@@ -22,6 +22,15 @@ export interface Stroke {
   width: (typeof widths)[number];
 }
 
+export interface NoteStyle {
+  color: Stroke["color"];
+  fontSize: number;
+}
+
+export const defaultNoteStyle: NoteStyle = { color: "ink", fontSize: 20 };
+export const minFontSize = 8;
+export const maxFontSize = 512;
+
 // Coordinates are relative to the item's origin, so a move only changes x and y.
 export type Drawing = Stroke &
   ({ kind: "pen"; points: Point[] } | { kind: "line" | "arrow" | "rectangle"; end: Point });
@@ -31,6 +40,7 @@ export interface Item extends Point {
   revision: number;
   text: string;
   drawing?: Drawing;
+  noteStyle?: NoteStyle;
 }
 
 export function hasContent(item: Item) {
@@ -71,5 +81,13 @@ function sameDrawing(a?: Drawing, b?: Drawing) {
 }
 
 export function sameContent(a: Item, b: Item) {
-  return a.text === b.text && samePoint(a, b) && sameDrawing(a.drawing, b.drawing);
+  const left = a.noteStyle ?? defaultNoteStyle;
+  const right = b.noteStyle ?? defaultNoteStyle;
+  return (
+    a.text === b.text &&
+    samePoint(a, b) &&
+    left.color === right.color &&
+    left.fontSize === right.fontSize &&
+    sameDrawing(a.drawing, b.drawing)
+  );
 }

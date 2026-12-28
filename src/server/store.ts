@@ -17,10 +17,14 @@ interface Board {
   historyStart: number;
 }
 
-type Row = Omit<Item, "drawing"> & { drawing: string | null };
+type Row = Omit<Item, "drawing" | "noteStyle"> & {
+  drawing: string | null;
+  noteStyle: string | null;
+};
 
-function readItem({ drawing, ...item }: Row): Item {
-  return drawing ? { ...item, drawing: JSON.parse(drawing) } : item;
+function readItem({ drawing, noteStyle, ...item }: Row): Item {
+  if (drawing) return { ...item, drawing: JSON.parse(drawing) };
+  return noteStyle ? { ...item, noteStyle: JSON.parse(noteStyle) } : item;
 }
 
 export function openStore(filename: string) {
@@ -50,9 +54,10 @@ export function openStore(filename: string) {
     CREATE INDEX IF NOT EXISTS deletions ON items(boardId, deletedAt) WHERE deletedAt IS NOT NULL;
   `);
 
-  // Older boards have only text. Keep their contents and revisions intact.
-  if (!db.query("SELECT 1 FROM pragma_table_info('items') WHERE name = 'drawing'").get()) {
-    db.exec("ALTER TABLE items ADD COLUMN drawing TEXT");
+  // Add optional fields without rewriting existing items or their revisions.
+  const columnExists = db.query("SELECT 1 FROM pragma_table_info('items') WHERE name = ?");
+  for (const column of ["drawing", "noteStyle"]) {
+    if (!columnExists.get(column)) db.exec(`ALTER TABLE items ADD COLUMN ${column} TEXT`);
   }
 
   const recent = db.query<BoardSummary, []>(`
@@ -65,22 +70,24 @@ export function openStore(filename: string) {
   `);
   const board = db.query<Board, [string]>("SELECT revision, historyStart FROM boards WHERE id = ?");
   const current = db.query<Row, [string, string]>(
-    "SELECT id, revision, x, y, text, drawing FROM items WHERE boardId = ? AND id = ?",
+    "SELECT id, revision, x, y, text, drawing, noteStyle FROM items WHERE boardId = ? AND id = ?",
   );
   const changes = db.query<Row, [string, number]>(
-    "SELECT id, revision, x, y, text, drawing FROM items WHERE boardId = ? AND revision > ? ORDER BY revision",
+    "SELECT id, revision, x, y, text, drawing, noteStyle FROM items WHERE boardId = ? AND revision > ? ORDER BY revision",
   );
   const write = db.query(`
-    INSERT INTO items (boardId, id, revision, x, y, text, drawing, deletedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO items (boardId, id, revision, x, y, text, drawing, noteStyle, deletedAt)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (boardId, id) DO UPDATE SET
       revision = excluded.revision, x = excluded.x, y = excluded.y,
-      text = excluded.text, drawing = excluded.drawing, deletedAt = excluded.deletedAt
+      text = excluded.text, drawing = excluded.drawing, noteStyle = excluded.noteStyle,
+      deletedAt = excluded.deletedAt
   `);
 
   const create = db.transaction(() => {
     const id = crypto.randomUUID();
     db.run("INSERT INTO boards (id, updatedAt, revision) VALUES (?, ?, 1)", [id, Date.now()]);
-    write.run(id, TITLE, 1, 0, 0, "Untitled board", null, null);
+    write.run(id, TITLE, 1, 0, 0, "Untitled board", null, null, null);
     return { id };
   });
 
@@ -125,6 +132,7 @@ export function openStore(filename: string) {
         change.y,
         change.text,
         change.drawing ? JSON.stringify(change.drawing) : null,
+        change.noteStyle ? JSON.stringify(change.noteStyle) : null,
         hasContent(change) ? null : now,
       );
     }

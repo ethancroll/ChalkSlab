@@ -1,4 +1,14 @@
-import { colors, type Drawing, type Point, type SyncRequest, TITLE, widths } from "../model";
+import {
+  colors,
+  type Drawing,
+  maxFontSize,
+  minFontSize,
+  type NoteStyle,
+  type Point,
+  type SyncRequest,
+  TITLE,
+  widths,
+} from "../model";
 import type { openStore } from "./store";
 
 function validRevision(value: unknown): value is number {
@@ -23,6 +33,16 @@ function validDrawing(drawing: Drawing) {
   }
 }
 
+function validNoteStyle(style: NoteStyle) {
+  return (
+    style &&
+    colors.includes(style.color) &&
+    Number.isInteger(style.fontSize) &&
+    style.fontSize >= minFontSize &&
+    style.fontSize <= maxFontSize
+  );
+}
+
 function validSync(body: Partial<SyncRequest> | null): body is SyncRequest {
   if (!validRevision(body?.revision) || !Array.isArray(body.changes)) return false;
   const ids = new Set<string>();
@@ -37,6 +57,8 @@ function validSync(body: Partial<SyncRequest> | null): body is SyncRequest {
       !validPoint(item) ||
       typeof item.text !== "string" ||
       (item.drawing !== undefined && (item.text !== "" || !validDrawing(item.drawing))) ||
+      (item.noteStyle !== undefined &&
+        (item.drawing || item.id === TITLE || !validNoteStyle(item.noteStyle))) ||
       (item.id === TITLE && (!item.text.trim() || /[\r\n]/.test(item.text)))
     )
       return false;

@@ -86,3 +86,26 @@ test("drawings sync as items and disappear only when explicitly erased", () => {
     store.close();
   }
 });
+
+test("restyling a note syncs independently of its text and detects competing changes", () => {
+  const store = openStore(":memory:");
+  try {
+    const { id } = store.create();
+    store.sync(id, { revision: 1, changes: [note] });
+    const styled = { ...note, revision: 2, noteStyle: { color: "blue", fontSize: 28 } } as const;
+    const request = { revision: 2, changes: [styled] };
+    const saved = store.sync(id, request);
+    expect(saved?.items).toEqual([{ ...styled, revision: 3 }]);
+    expect(store.sync(id, request)).toEqual(saved);
+    for (const noteStyle of [
+      { ...styled.noteStyle, fontSize: 32 },
+      { ...styled.noteStyle, color: "red" },
+    ] as const) {
+      const other = store.sync(id, { revision: 2, changes: [{ ...styled, noteStyle }] });
+      expect(other?.conflicts).toEqual([note.id]);
+      expect(other?.items).toEqual(saved?.items);
+    }
+  } finally {
+    store.close();
+  }
+});
