@@ -29,7 +29,11 @@ export function dashboard() {
   create.onclick = async () => {
     create.disabled = true;
     try {
-      const response = await fetch("/api/boards", { method: "POST" });
+      const response = await fetch("/api/boards", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
       if (!response.ok) throw new Error();
       const { id } = await response.json();
       location.assign(`/boards/${id}`);

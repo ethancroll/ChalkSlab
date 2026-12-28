@@ -27,15 +27,22 @@ function validSync(body: Partial<SyncRequest> | null): body is SyncRequest {
   return true;
 }
 
+function isJson(request: Request) {
+  return request.headers.get("content-type")?.split(";")[0] === "application/json";
+}
+
 export function api(store: ReturnType<typeof openStore>) {
   return {
     "/api/boards": {
       GET: () => Response.json(store.list(), { headers: { "Cache-Control": "no-store" } }),
-      POST: () => Response.json(store.create(), { status: 201 }),
+      POST: (request: Request) => {
+        if (!isJson(request)) return new Response("Expected JSON", { status: 415 });
+        return Response.json(store.create(), { status: 201 });
+      },
     },
     "/api/boards/:id/sync": {
       POST: async (request: Bun.BunRequest<"/api/boards/:id/sync">) => {
-        if (request.headers.get("content-type")?.split(";")[0] !== "application/json") {
+        if (!isJson(request)) {
           return new Response("Expected JSON", { status: 415 });
         }
         const body = await request.json().catch(() => null);

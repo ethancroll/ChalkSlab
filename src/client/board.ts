@@ -84,6 +84,15 @@ export function board(id: string) {
     if (!state.unsaved || event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
     await sync();
-    if (!state.unsaved || connection !== "online") location.assign("/");
+    // A poll already in progress may predate the last keystrokes.
+    if (state.unsaved && connection === "online" && !state.conflicts.size) await sync();
+    if (state.conflicts.size) return;
+    if (state.unsaved) {
+      // Mobile browsers may skip beforeunload on navigation.
+      if (!window.confirm("Some changes haven’t saved. Leave this board and lose those changes?"))
+        return;
+      window.removeEventListener("beforeunload", warn);
+    }
+    location.assign("/");
   };
 }
