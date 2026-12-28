@@ -1,6 +1,6 @@
-import { type Item, TITLE } from "../model";
+import { type Item, sameContent, TITLE } from "../model";
 import { element } from "./ui";
-import { type Bounds, navigation, Viewport } from "./viewport";
+import { type Bounds, navigation, type Point, Viewport } from "./viewport";
 
 const font = "20px Arial, sans-serif";
 const lineHeight = 28;
@@ -21,6 +21,7 @@ export function noteCanvas(items: Map<string, Item>, edit: (item: Item) => void)
   const view = new Viewport();
   let active: Item | undefined;
   let selected: string | undefined;
+  let preview: (Point & { id: string }) | undefined;
   let notes: (Bounds & Item)[] = [];
 
   function measure(item: Item) {
@@ -67,12 +68,13 @@ export function noteCanvas(items: Map<string, Item>, edit: (item: Item) => void)
     zoom.textContent = `${Math.round(view.zoom * 100)}%`;
     for (const note of notes) {
       if (active?.id === note.id) continue;
-      if (note.id === selected) {
-        ctx.strokeRect(note.x - 7, note.y - 7, note.width + 14, note.height + 14);
+      const { x, y } = preview?.id === note.id ? preview : note;
+      if (note.id === (preview?.id ?? selected)) {
+        ctx.strokeRect(x - 7, y - 7, note.width + 14, note.height + 14);
       }
       const lines = note.text.split("\n");
       lines.forEach((line, index) => {
-        ctx.fillText(line, note.x, note.y + (index + 0.5) * lineHeight);
+        ctx.fillText(line, x, y + (index + 0.5) * lineHeight);
       });
     }
     if (active) placeEditor(active);
@@ -117,18 +119,23 @@ export function noteCanvas(items: Map<string, Item>, edit: (item: Item) => void)
     draw();
   }
 
-  navigation(canvas, view, draw, fit, (p, begin) => {
+  function hit(p: Point) {
     const padding = 8 / view.zoom;
-    const hit = notes.findLast(
+    const found = notes.findLast(
       (note) =>
         p.x >= note.x - padding &&
         p.y >= note.y - padding &&
         p.x <= note.x + note.width + padding &&
         p.y <= note.y + note.height + padding,
     );
-    selected = hit?.id;
+    return found && items.get(found.id);
+  }
+
+  function tap(p: Point, begin: boolean) {
+    const note = hit(p);
+    selected = note?.id;
     if (begin) {
-      active = hit ?? { id: newId(), revision: 0, x: p.x, y: p.y - lineHeight / 2, text: "" };
+      active = note ?? { id: newId(), revision: 0, x: p.x, y: p.y - lineHeight / 2, text: "" };
       editor.value = active.text;
       editor.hidden = false;
       placeEditor(active);
@@ -136,7 +143,37 @@ export function noteCanvas(items: Map<string, Item>, edit: (item: Item) => void)
       editor.setSelectionRange(editor.value.length, editor.value.length);
     }
     draw();
-  });
+  }
+
+  function drag(note: Item, origin: Point) {
+    const position = (p: Point) => ({
+      x: note.x + (p.x - origin.x),
+      y: note.y + (p.y - origin.y),
+    });
+    return {
+      move(p: Point) {
+        preview = { id: note.id, ...position(p) };
+        draw();
+      },
+      end(drop?: Point) {
+        preview = undefined;
+        const latest = items.get(note.id);
+        if (drop && latest?.text) {
+          selected = note.id;
+          const { x, y } = position(drop);
+          if (x !== note.x || y !== note.y) {
+            // An acknowledgement can advance the revision during a drag.
+            // Keep the original revision for a competing edit so it gets reviewed.
+            const base = sameContent(note, latest) ? latest : note;
+            edit({ ...base, x, y });
+          }
+        }
+        refresh();
+      },
+    };
+  }
+
+  navigation(canvas, view, draw, fit, { hit, tap, drag });
 
   editor.oninput = () => {
     if (!active) return;
@@ -157,6 +194,7 @@ export function noteCanvas(items: Map<string, Item>, edit: (item: Item) => void)
     }
   };
   canvas.onkeydown = (event) => {
+    if (preview) return;
     if (event.key === "Escape") {
       selected = undefined;
       draw();

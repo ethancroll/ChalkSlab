@@ -172,6 +172,13 @@ dialog p {
   font-size: 14px;
   font-weight: 600;
 }
+.versions h3 span {
+  display: inline-block;
+  margin-inline-start: 4px;
+  color: var(--muted);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
 .versions pre,
 #combine textarea {
   margin: 6px 0 0;

@@ -10,6 +10,9 @@ export function reviewConflict(state: BoardState, resolved: () => void) {
   if (!local) return;
 
   const title = local.id === TITLE;
+  const moved = !title && (local.x !== remote.x || local.y !== remote.y);
+  const position = (item: Item) =>
+    moved ? `X ${item.x.toLocaleString()} · Y ${item.y.toLocaleString()}` : "";
   const combine = element("#combine");
   const draft = element<HTMLTextAreaElement>("textarea", combine);
   const merge = element("#merge");
@@ -18,6 +21,11 @@ export function reviewConflict(state: BoardState, resolved: () => void) {
     : "Two versions of this note";
   element("#local").textContent = local.text || "(Deleted)";
   element("#remote").textContent = remote.text || "(Deleted)";
+  element("#local-position").textContent = position(local);
+  element("#remote-position").textContent = position(remote);
+  element("span", combine).textContent = moved
+    ? "Combined note at this device’s position"
+    : "Combined note";
   combine.hidden = true;
   merge.hidden = title;
   merge.textContent = "Combine";
@@ -34,7 +42,10 @@ export function reviewConflict(state: BoardState, resolved: () => void) {
       use({ ...local, text: draft.value });
       return;
     }
-    draft.value = [local.text, remote.text].filter(Boolean).join("\n");
+    draft.value =
+      local.text === remote.text
+        ? local.text
+        : [local.text, remote.text].filter(Boolean).join("\n");
     combine.hidden = false;
     merge.textContent = "Save combined";
     draft.focus();
