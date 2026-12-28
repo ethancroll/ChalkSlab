@@ -78,5 +78,10 @@ ChalkSlab is a self-hosted whiteboard for quick notes and visual research. Manag
 - Use strict TypeScript, small modules, automated formatting, and linting.
 - Manually test each new feature using the affected workflows. Report what you checked and any gaps. Keep development checks focused on the change.
 - Keep CI minimal for now. Do not build out a large automated test suite or run a full suite on every pull request, release, or deployment. Keep release automation focused on building and packaging.
-- Make small local commits after completing and verifying each task. Ask the owner before pushing.
 - When scaffolding the app, document the verified setup, development, and testing commands here.
+
+## Branches and pull requests
+
+- Start each task on a fresh branch from the latest `main`, including documentation changes. Never commit or push directly to `main`.
+- Make small local commits after verifying the work. Ask the owner before pushing unless they have already authorized a push or requested a pull request for that task.
+- Open a pull request into `main` for every change. Keep follow-up fixes on the same branch and update the existing pull request.
