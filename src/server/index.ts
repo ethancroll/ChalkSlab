@@ -11,7 +11,7 @@ const store = openStore(filename);
 const server = Bun.serve({
   hostname: Bun.env.CHALKSLAB_HOST ?? "127.0.0.1",
   port: Number(Bun.env.PORT ?? 3000),
-  development: false,
+  development: Bun.argv.includes("--dev") ? { hmr: false } : false,
   routes: {
     "/": app,
     "/boards/:id": app,

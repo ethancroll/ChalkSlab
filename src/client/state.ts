@@ -39,8 +39,8 @@ export class BoardState {
         this.conflicts.set(id, saved);
       } else if (!local || sameContent(local, saved)) {
         this.pending.delete(id);
-        if (saved.text) this.items.set(id, saved);
-        else this.items.delete(id);
+        // An open editor can still resume typing after clearing a saved note.
+        this.items.set(id, saved);
       } else if (sent.has(id) && !rejected.has(id)) {
         // The submitted version was accepted. Keystrokes since then are newer.
         this.edit({ ...local, revision: saved.revision });
