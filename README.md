@@ -1,6 +1,21 @@
 # ChalkSlab
 
-ChalkSlab is a self-hosted whiteboard for quick notes and visual research across devices. The project is currently in the planning stage.
+ChalkSlab is a self-hosted whiteboard for quick notes and visual research across devices. The first working version supports multiple boards and live text sync.
+
+## Run locally
+
+With [Bun](https://bun.com/) installed, run these commands from the project directory.
+
+```sh
+bun install --frozen-lockfile
+bun run start
+```
+
+Open [ChalkSlab](http://127.0.0.1:3000/), click **New board**, and edit **Untitled board** in the header to name it. Double-click or double-tap to create or edit a note. Press Enter for a new line and Escape or tap outside to finish. Use the ChalkSlab logo to return to your boards.
+
+The server listens on `127.0.0.1:3000` by default. Set `PORT` or `CHALKSLAB_HOST` to change the listener. Boards live in `data/chalkslab.sqlite` relative to the working directory, or at the path in `CHALKSLAB_DB`. Keep the data directory when restarting.
+
+For another device, share the service through a trusted private network or reverse proxy and open the board’s URL using that host. Anyone who can reach the server can read and edit every board. If a save fails, keep the tab open until the status returns to **Saved**. Closing or reloading can lose pending edits.
 
 ## Milestone 1 — Multiple boards and two-device text sync
 
@@ -8,11 +23,11 @@ Start a to-do list on a laptop, open the same board on a phone, and add a line. 
 
 ### Implementation plan
 
-- [ ] **Set up the server.** Use strict TypeScript and one Bun process to serve the web app and sync API. Listen on localhost by default. Store boards, text items, and their revisions in SQLite.
-- [ ] **Build the dashboard.** At `/`, show recent boards and a prominent **New board** button. Let users create and reopen multiple boards. Give each board a stable link that opens it directly.
-- [ ] **Edit multiline notes.** Use Canvas 2D and native browser controls. Double-click empty space or double-tap in selection mode to start typing. Enter adds a line. Escape keeps the text and finishes editing.
-- [ ] **Sync in both directions.** Every five seconds, send the last known board revision and pending changes. Fetch newer items even when the local device is idle. Transfer only changed items during routine sync.
-- [ ] **Protect pending edits.** Keep edits to different notes. If both devices change the same note, show both versions and let the user choose or combine them. Retry failed saves while the tab stays open and warn before leaving with unsaved work.
+- [x] **Set up the server.** Use strict TypeScript and one Bun process to serve the web app and sync API. Listen on localhost by default. Store boards, text items, and their revisions in SQLite.
+- [x] **Build the dashboard.** At `/`, show recent boards and a prominent **New board** button. Let users create and reopen multiple boards. Give each board a stable link that opens it directly.
+- [x] **Edit multiline notes.** Use Canvas 2D and native browser controls. Double-click empty space or double-tap in selection mode to start typing. Enter adds a line. Escape keeps the text and finishes editing.
+- [x] **Sync in both directions.** Every five seconds, send the last known board revision and pending changes. Fetch newer items even when the local device is idle. Transfer only changed items during routine sync.
+- [x] **Protect pending edits.** Keep edits to different notes. If both devices change the same note, show both versions and let the user choose or combine them. Retry failed saves while the tab stays open and warn before leaving with unsaved work.
 
 ### Manual acceptance checks
 
@@ -27,7 +42,7 @@ Use a desktop and a touchscreen device connected to the same host through Tailsc
 ## Remaining roadmap
 
 - [ ] Add photo pasting, moving, and resizing for visual research.
-- [ ] Add infinite canvas navigation with panning, zooming, pinch-to-zoom, and zoom to fit.
+- [x] Add infinite canvas navigation with panning, zooming, pinch-to-zoom, and zoom to fit.
 - [ ] Add a freehand pen, eraser, straight lines, arrows, and shaded rectangles.
 - [ ] Add code blocks and multiple fonts.
 - [ ] Support 30-day board Trash, on-demand database backups, and backups before upgrades.

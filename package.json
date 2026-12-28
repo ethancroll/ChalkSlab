@@ -1,0 +1,16 @@
+{
+  "name": "chalkslab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/server/index.ts --dev",
+    "start": "bun src/server/index.ts",
+    "check": "tsc --noEmit && biome check .",
+    "format": "biome check --write ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/bun": "^1.5.0",
+    "typescript": "^7.1.2"
+  }
+}

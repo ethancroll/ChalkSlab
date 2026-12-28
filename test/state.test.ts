@@ -1,0 +1,37 @@
+import { expect, test } from "bun:test";
+import { BoardState } from "../src/client/state";
+
+const note = { id: "a", revision: 0, text: "One", x: 0, y: 0 };
+
+test("typing during a save keeps the newer draft and advances its base revision", () => {
+  const state = new BoardState();
+  state.edit(note);
+  const request = state.request();
+  state.edit({ ...note, text: "One\n\nTwo" });
+  state.receive(request, {
+    revision: 2,
+    items: [{ ...note, revision: 2 }],
+    conflicts: [],
+    reset: false,
+  });
+  expect(state.request().changes).toEqual([{ ...note, text: "One\n\nTwo", revision: 2 }]);
+});
+
+test("a remote edit during a poll cannot overwrite typing or a subsequent merge", () => {
+  const state = new BoardState();
+  const request = state.request();
+  const remote = { ...note, revision: 2, text: "Two" };
+  state.edit(note);
+  state.receive(request, { revision: 2, items: [remote], reset: true, conflicts: [] });
+  expect(state.items.get("a")).toEqual(note);
+  expect(state.unsaved).toBe(true);
+  expect(state.request().changes).toEqual([]);
+  state.receive(state.request(), {
+    revision: 3,
+    items: [{ ...remote, revision: 3, text: "Three" }],
+    reset: false,
+    conflicts: [],
+  });
+  state.resolve(remote, { ...note, text: "One\nTwo" });
+  expect(state.request().changes).toEqual([{ ...note, revision: 2, text: "One\nTwo" }]);
+});
