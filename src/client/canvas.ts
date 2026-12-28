@@ -280,5 +280,7 @@ export function boardCanvas(items: Map<string, Item>, edit: (item: Item) => void
   window.addEventListener("themechange", draw);
   resize();
   refresh();
+  // Recalculate note bounds and redraw if the first frame used a fallback font.
+  if (document.fonts.status === "loading") document.fonts.ready.then(refresh);
   return refresh;
 }

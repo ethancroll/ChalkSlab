@@ -25,16 +25,10 @@
 }
 .workspace .brand {
   justify-content: center;
-  width: 44px;
-  margin-left: -10px;
+  font-size: 16px;
+  padding-inline: 8px;
+  margin-left: -8px;
   border-radius: 7px;
-}
-.workspace .brand img {
-  width: 24px;
-  height: 24px;
-}
-.workspace .brand span {
-  display: none;
 }
 #board-heading:not([hidden]) {
   display: flex;
@@ -108,7 +102,6 @@
 #editor {
   position: absolute;
   z-index: 1;
-  font-family: Arial, sans-serif;
   resize: none;
   margin: 0;
   padding: 8px;
@@ -298,9 +291,11 @@ dialog p {
 .versions pre,
 #combine textarea {
   margin: 8px 0 0;
-  font:
-    16px / 1.4 Arial,
-    sans-serif;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: normal;
   padding: 12px;
   border-radius: 6px;
   width: 100%;
@@ -340,6 +335,13 @@ dialog p {
     padding-inline: 14px;
     gap: 6px;
   }
+  .workspace .brand {
+    width: 44px;
+  }
+  .workspace .brand svg {
+    display: block;
+  }
+  .workspace .brand span,
   #board-heading::before {
     display: none;
   }

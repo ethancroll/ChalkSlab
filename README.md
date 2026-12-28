@@ -11,7 +11,7 @@ bun install --frozen-lockfile
 bun run start
 ```
 
-Open [ChalkSlab](http://127.0.0.1:3000/), click **New board**, and edit **Untitled board** in the header to name it. Double-click or double-tap to create or edit a note. Press Enter for a new line and Escape or tap outside to finish. Drag a note with **Select** or **Text** to move it. Use the ChalkSlab logo to return to your boards.
+Open [ChalkSlab](http://127.0.0.1:3000/), click **New board**, and edit **Untitled board** in the header to name it. Double-click or double-tap to create or edit a note. Press Enter for a new line and Escape or tap outside to finish. Drag a note with **Select** or **Text** to move it. To return to your boards, select **ChalkSlab** in the header or the back arrow on small screens.
 
 Choose **Pen**, **Line**, **Arrow**, or **Shaded rectangle** to draw. The toolbar expands with the current color and stroke width controls. Click or tap the current color to open the palette. The tool stays active until you switch tools or press Escape.
 
@@ -22,6 +22,8 @@ Drag either endpoint of a selected line or arrow to change its length and direct
 Tap or drag **Eraser** across drawings or text notes to remove whole items when you lift your finger or release the mouse. Press Escape during a drag to cancel it. On touchscreens, use one finger for the active tool and two to pan or pinch to zoom.
 
 The server listens on `127.0.0.1:3000` by default. Set `PORT` or `CHALKSLAB_HOST` to change the listener. Boards live in `data/chalkslab.sqlite` relative to the working directory, or at the path in `CHALKSLAB_DB`. Keep the data directory when restarting.
+
+ChalkSlab uses San Francisco where available and serves [Inter](https://rsms.me/inter/) locally as a fallback. The [Inter license](src/client/fonts/Inter-LICENSE.txt) is also available at `/licenses/inter.txt` on the running server.
 
 For another device, share the service through a trusted private network or reverse proxy and open the board’s URL using that host. Anyone who can reach the server can read and edit every board. If a save fails, keep the tab open until the status returns to **Saved**. Closing or reloading can lose pending edits.
 

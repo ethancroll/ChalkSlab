@@ -1,5 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import interLicense from "../client/fonts/Inter-LICENSE.txt";
 import app from "../client/index.html";
 import { api } from "./api";
 import { openStore } from "./store";
@@ -15,6 +16,7 @@ const server = Bun.serve({
   routes: {
     "/": app,
     "/boards/:id": app,
+    "/licenses/inter.txt": new Response(interLicense),
     ...api(store),
   },
   fetch: () => new Response("Not found", { status: 404 }),
