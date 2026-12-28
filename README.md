@@ -1,6 +1,6 @@
 # ChalkSlab
 
-ChalkSlab is a self-hosted whiteboard for quick notes and visual research across devices. The first working version supports multiple boards and live text sync.
+ChalkSlab is a self-hosted whiteboard for quick notes and visual research across devices. Create multiple boards and sync text notes and drawings between devices.
 
 ## Run locally
 
@@ -12,6 +12,14 @@ bun run start
 ```
 
 Open [ChalkSlab](http://127.0.0.1:3000/), click **New board**, and edit **Untitled board** in the header to name it. Double-click or double-tap to create or edit a note. Press Enter for a new line and Escape or tap outside to finish. Drag a note with **Select** or **Text** to move it. Use the ChalkSlab logo to return to your boards.
+
+Choose **Pen**, **Line**, **Arrow**, or **Shaded rectangle** to draw. The toolbar expands with color and stroke width controls. The tool stays active until you switch tools or press Escape.
+
+Choose **Select** and click or tap a drawing or note to change its color. The toolbar also lets you adjust stroke width for drawings or text size for notes. Choosing a new rectangle color changes its outline and shading together.
+
+Drag either endpoint of a selected line or arrow to change its length and direction. Drag a corner of a selected rectangle, pen stroke, or note to resize it. Drag the item itself to move it.
+
+Tap or drag **Eraser** across drawings or text notes to remove whole items when you lift your finger or release the mouse. Press Escape during a drag to cancel it. On touchscreens, use one finger for the active tool and two to pan or pinch to zoom.
 
 The server listens on `127.0.0.1:3000` by default. Set `PORT` or `CHALKSLAB_HOST` to change the listener. Boards live in `data/chalkslab.sqlite` relative to the working directory, or at the path in `CHALKSLAB_DB`. Keep the data directory when restarting.
 
@@ -43,7 +51,7 @@ Use a desktop and a touchscreen device connected to the same host through Tailsc
 
 - [ ] Add photo pasting, moving, and resizing for visual research.
 - [x] Add infinite canvas navigation with panning, zooming, pinch-to-zoom, and zoom to fit.
-- [ ] Add a freehand pen, eraser, straight lines, arrows, and shaded rectangles.
+- [x] Add a freehand pen, eraser, straight lines, arrows, and shaded rectangles.
 - [ ] Add code blocks and multiple fonts.
 - [ ] Support 30-day board Trash, on-demand database backups, and backups before upgrades.
 - [ ] Automate standalone builds and draft releases for Linux, macOS, and Windows on x64 and ARM64.

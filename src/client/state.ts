@@ -1,4 +1,4 @@
-import { type Item, type SyncRequest, type SyncResult, sameContent } from "../model";
+import { hasContent, type Item, type SyncRequest, type SyncResult, sameContent } from "../model";
 
 export class BoardState {
   revision = 0;
@@ -56,7 +56,7 @@ export class BoardState {
     this.conflicts.delete(shown.id);
     if (sameContent(choice, shown)) {
       this.pending.delete(shown.id);
-      if (latest.text) this.items.set(shown.id, latest);
+      if (hasContent(latest)) this.items.set(shown.id, latest);
       else this.items.delete(shown.id);
     } else {
       // A newer remote edit during review must get its own revision check.

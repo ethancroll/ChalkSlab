@@ -1,5 +1,5 @@
 import { type Item, TITLE } from "../model";
-import { noteCanvas } from "./canvas";
+import { boardCanvas } from "./canvas";
 import { reviewConflict } from "./conflicts";
 import { BoardState } from "./state";
 import { type Connection, connect } from "./sync";
@@ -54,7 +54,7 @@ export function board(id: string) {
     if (!refresh) {
       title.disabled = false;
       element("#tools").hidden = false;
-      refresh = noteCanvas(state.items, edit);
+      refresh = boardCanvas(state.items, edit);
     } else {
       refresh();
     }

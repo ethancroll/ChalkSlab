@@ -1,6 +1,8 @@
 import { Database } from "bun:sqlite";
 import {
   type BoardSummary,
+  deletion,
+  hasContent,
   type Item,
   type SyncRequest,
   type SyncResult,
@@ -13,6 +15,16 @@ const retention = 30 * 24 * 60 * 60 * 1000;
 interface Board {
   revision: number;
   historyStart: number;
+}
+
+type Row = Omit<Item, "drawing" | "noteStyle"> & {
+  drawing: string | null;
+  noteStyle: string | null;
+};
+
+function readItem({ drawing, noteStyle, ...item }: Row): Item {
+  if (drawing) return { ...item, drawing: JSON.parse(drawing) };
+  return noteStyle ? { ...item, noteStyle: JSON.parse(noteStyle) } : item;
 }
 
 export function openStore(filename: string) {
@@ -42,32 +54,40 @@ export function openStore(filename: string) {
     CREATE INDEX IF NOT EXISTS deletions ON items(boardId, deletedAt) WHERE deletedAt IS NOT NULL;
   `);
 
+  // Add optional fields without rewriting existing items or their revisions.
+  const columnExists = db.query("SELECT 1 FROM pragma_table_info('items') WHERE name = ?");
+  for (const column of ["drawing", "noteStyle"]) {
+    if (!columnExists.get(column)) db.exec(`ALTER TABLE items ADD COLUMN ${column} TEXT`);
+  }
+
   const recent = db.query<BoardSummary, []>(`
     SELECT b.id, title.text AS title, b.updatedAt,
       (SELECT substr(text, 1, 240) FROM items
-       WHERE boardId = b.id AND id != 'title' AND deletedAt IS NULL
+       WHERE boardId = b.id AND id != 'title' AND deletedAt IS NULL AND drawing IS NULL
        ORDER BY revision DESC LIMIT 1) AS preview
     FROM boards b JOIN items title ON title.boardId = b.id AND title.id = 'title'
     ORDER BY b.updatedAt DESC, b.rowid DESC
   `);
   const board = db.query<Board, [string]>("SELECT revision, historyStart FROM boards WHERE id = ?");
-  const current = db.query<Item, [string, string]>(
-    "SELECT id, revision, x, y, text FROM items WHERE boardId = ? AND id = ?",
+  const current = db.query<Row, [string, string]>(
+    "SELECT id, revision, x, y, text, drawing, noteStyle FROM items WHERE boardId = ? AND id = ?",
   );
-  const changes = db.query<Item, [string, number]>(
-    "SELECT id, revision, x, y, text FROM items WHERE boardId = ? AND revision > ? ORDER BY revision",
+  const changes = db.query<Row, [string, number]>(
+    "SELECT id, revision, x, y, text, drawing, noteStyle FROM items WHERE boardId = ? AND revision > ? ORDER BY revision",
   );
   const write = db.query(`
-    INSERT INTO items (boardId, id, revision, x, y, text, deletedAt) VALUES (?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO items (boardId, id, revision, x, y, text, drawing, noteStyle, deletedAt)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (boardId, id) DO UPDATE SET
       revision = excluded.revision, x = excluded.x, y = excluded.y,
-      text = excluded.text, deletedAt = excluded.deletedAt
+      text = excluded.text, drawing = excluded.drawing, noteStyle = excluded.noteStyle,
+      deletedAt = excluded.deletedAt
   `);
 
   const create = db.transaction(() => {
     const id = crypto.randomUUID();
     db.run("INSERT INTO boards (id, updatedAt, revision) VALUES (?, ?, 1)", [id, Date.now()]);
-    write.run(id, TITLE, 1, 0, 0, "Untitled board", null);
+    write.run(id, TITLE, 1, 0, 0, "Untitled board", null, null, null);
     return { id };
   });
 
@@ -92,14 +112,15 @@ export function openStore(filename: string) {
     const extra: Item[] = [];
     let revision = state.revision;
     for (const change of request.changes) {
-      const saved = current.get(id, change.id);
+      const row = current.get(id, change.id);
+      const saved = row && readItem(row);
       // A retry after a lost response may already have been committed.
       const duplicate = saved && sameContent(saved, change);
       if (duplicate || change.revision !== (saved?.revision ?? 0)) {
         if (!duplicate) conflicts.push(change.id);
         // The latest version may already be behind this client's board cursor.
         if (!saved || saved.revision <= since) {
-          extra.push(saved ?? { ...change, revision: 0, text: "" });
+          extra.push(saved ?? { ...deletion(change), revision: 0 });
         }
         continue;
       }
@@ -110,13 +131,20 @@ export function openStore(filename: string) {
         change.x,
         change.y,
         change.text,
-        change.text ? null : now,
+        change.drawing ? JSON.stringify(change.drawing) : null,
+        change.noteStyle ? JSON.stringify(change.noteStyle) : null,
+        hasContent(change) ? null : now,
       );
     }
     if (revision !== state.revision) {
       db.run("UPDATE boards SET revision = ?, updatedAt = ? WHERE id = ?", [revision, now, id]);
     }
-    return { revision, reset, items: changes.all(id, since).concat(extra), conflicts };
+    return {
+      revision,
+      reset,
+      items: changes.all(id, since).map(readItem).concat(extra),
+      conflicts,
+    };
   });
 
   return { list: () => recent.all(), create, sync, close: () => db.close() };

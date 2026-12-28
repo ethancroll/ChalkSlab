@@ -9,12 +9,46 @@ export interface BoardSummary {
   preview: string | null;
 }
 
-export interface Item {
-  id: string;
-  revision: number;
+export interface Point {
   x: number;
   y: number;
+}
+
+export const colors = ["ink", "green", "blue", "violet", "red", "amber"] as const;
+export const widths = [2, 4, 7] as const;
+
+export interface Stroke {
+  color: (typeof colors)[number];
+  width: (typeof widths)[number];
+}
+
+export interface NoteStyle {
+  color: Stroke["color"];
+  fontSize: number;
+}
+
+export const defaultNoteStyle: NoteStyle = { color: "ink", fontSize: 20 };
+export const minFontSize = 8;
+export const maxFontSize = 512;
+
+// Coordinates are relative to the item's origin, so a move only changes x and y.
+export type Drawing = Stroke &
+  ({ kind: "pen"; points: Point[] } | { kind: "line" | "arrow" | "rectangle"; end: Point });
+
+export interface Item extends Point {
+  id: string;
+  revision: number;
   text: string;
+  drawing?: Drawing;
+  noteStyle?: NoteStyle;
+}
+
+export function hasContent(item: Item) {
+  return !!(item.text || item.drawing);
+}
+
+export function deletion({ id, revision, x, y }: Item): Item {
+  return { id, revision, x, y, text: "" };
 }
 
 export interface SyncRequest {
@@ -29,6 +63,31 @@ export interface SyncResult {
   conflicts: string[];
 }
 
+function samePoint(a: Point, b?: Point) {
+  return a.x === b?.x && a.y === b.y;
+}
+
+function sameDrawing(a?: Drawing, b?: Drawing) {
+  if (a === b) return true;
+  if (!a || !b || a.kind !== b.kind || a.color !== b.color || a.width !== b.width) return false;
+  if (a.kind === "pen") {
+    return (
+      b.kind === "pen" &&
+      a.points.length === b.points.length &&
+      a.points.every((p, i) => samePoint(p, b.points[i]))
+    );
+  }
+  return b.kind !== "pen" && samePoint(a.end, b.end);
+}
+
 export function sameContent(a: Item, b: Item) {
-  return a.text === b.text && a.x === b.x && a.y === b.y;
+  const left = a.noteStyle ?? defaultNoteStyle;
+  const right = b.noteStyle ?? defaultNoteStyle;
+  return (
+    a.text === b.text &&
+    samePoint(a, b) &&
+    left.color === right.color &&
+    left.fontSize === right.fontSize &&
+    sameDrawing(a.drawing, b.drawing)
+  );
 }
