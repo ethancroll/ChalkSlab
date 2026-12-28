@@ -11,7 +11,7 @@ bun install --frozen-lockfile
 bun run start
 ```
 
-Open [ChalkSlab](http://127.0.0.1:3000/), click **New board**, and edit **Untitled board** in the header to name it. Double-click or double-tap to create or edit a note. Press Enter for a new line and Escape or tap outside to finish. Use the ChalkSlab logo to return to your boards.
+Open [ChalkSlab](http://127.0.0.1:3000/), click **New board**, and edit **Untitled board** in the header to name it. Double-click or double-tap to create or edit a note. Press Enter for a new line and Escape or tap outside to finish. Drag a note with **Select** or **Text** to move it. Use the ChalkSlab logo to return to your boards.
 
 The server listens on `127.0.0.1:3000` by default. Set `PORT` or `CHALKSLAB_HOST` to change the listener. Boards live in `data/chalkslab.sqlite` relative to the working directory, or at the path in `CHALKSLAB_DB`. Keep the data directory when restarting.
 
@@ -34,7 +34,7 @@ Start a to-do list on a laptop, open the same board on a phone, and add a line. 
 Use a desktop and a touchscreen device connected to the same host through Tailscale or a reverse proxy.
 
 1. Create two boards from the dashboard. Write a list with a blank line on the first board. Reopen both from the dashboard and verify that only the first contains the list.
-2. Open the first board’s direct link on the touchscreen and add a line. Once the desktop shows the change, edit the list there. Each device should see the other’s saved change on its next successful sync without reloading.
+2. Open the first board’s direct link on the touchscreen and add a line. Drag the list with one finger using **Select**. Once the desktop shows the change, edit the list there and drag it with **Text**. Each device should see the other’s saved text and position on its next successful sync without reloading.
 3. Edit different notes at the same time and confirm that both changes survive. Then edit the same note on both devices before either syncs. Combine the two versions and confirm that both devices show the result.
 4. Disconnect one device, edit a note, and check the warning when trying to leave. Stay on the page, reconnect, and verify that the pending edit reaches the other device.
 5. After syncing, restart the server and reopen both boards. Verify that the links still work and the saved text and blank lines are intact.

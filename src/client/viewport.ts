@@ -56,12 +56,23 @@ export class Viewport {
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
-export function navigation(
+interface Drag {
+  move(point: Point): void;
+  end(drop?: Point): void;
+}
+
+interface CanvasActions<T> {
+  hit(point: Point): T | undefined;
+  tap(point: Point, edit: boolean): void;
+  drag(target: T, origin: Point): Drag;
+}
+
+export function navigation<T>(
   canvas: HTMLCanvasElement,
   view: Viewport,
   render: () => void,
   fit: () => void,
-  tap: (point: Point, edit: boolean) => void,
+  actions: CanvasActions<T>,
 ) {
   const zoom = (
     scale: number,
@@ -77,15 +88,22 @@ export function navigation(
 
   let tool = "select";
   const buttons = document.querySelectorAll<HTMLButtonElement>("[data-tool]");
+  function cursor(overItem = false) {
+    canvas.style.cursor =
+      tool === "pan" ? "grab" : overItem ? "move" : tool === "text" ? "text" : "default";
+  }
   function select(next: string) {
     tool = next;
     for (const button of buttons)
       button.setAttribute("aria-pressed", String(button.dataset.tool === next));
-    canvas.style.cursor = next === "pan" ? "grab" : next === "text" ? "text" : "default";
+    cursor();
   }
   for (const button of buttons) button.onclick = () => select(button.dataset.tool ?? "select");
   window.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !event.isComposing) select("select");
+    if (event.key === "Escape" && !event.isComposing) {
+      cancel();
+      select("select");
+    }
   });
 
   const point = (event: MouseEvent) => {
@@ -104,25 +122,51 @@ export function navigation(
   };
 
   const pointers = new Map<number, Point>();
-  let down: Point | undefined;
+  let down: { screen: Point; world: Point; target?: T } | undefined;
+  let drag: Drag | undefined;
   let lastTap: { point: Point; time: number } | undefined;
   let panning = false;
+
+  function cancel() {
+    down = lastTap = undefined;
+    drag?.end();
+    drag = undefined;
+    cursor();
+  }
+
+  function startDrag(next: Point, event: PointerEvent) {
+    if (!down) return;
+    const threshold = down.target !== undefined && event.pointerType === "mouse" ? 3 : 8;
+    if (distance(down.screen, next) <= threshold) return;
+    if (down.target !== undefined) {
+      drag = actions.drag(down.target, down.world);
+      cursor(true);
+    }
+    down = lastTap = undefined;
+  }
 
   canvas.onpointerdown = (event) => {
     if (event.button > 1) return;
     canvas.focus({ preventScroll: true });
     canvas.setPointerCapture(event.pointerId);
-    pointers.set(event.pointerId, point(event));
+    const screen = point(event);
+    pointers.set(event.pointerId, screen);
     panning = tool === "pan" || event.button === 1;
-    down = pointers.size === 1 && !panning ? point(event) : undefined;
-    if (!down) lastTap = undefined;
+    if (pointers.size > 1 || panning) {
+      cancel();
+      return;
+    }
+    const world = view.world(screen);
+    down = { screen, world, target: actions.hit(world) };
   };
   canvas.onpointermove = (event) => {
     const previous = pointers.get(event.pointerId);
-    if (!previous) return;
     const next = point(event);
+    if (!previous) {
+      if (!pointers.size) cursor(!!actions.hit(view.world(next)));
+      return;
+    }
     pointers.set(event.pointerId, next);
-    if (down && distance(down, next) > 8) down = undefined;
     if (pointers.size === 2) {
       // Follow the midpoint for panning and the distance for pinch zoom.
       const other = [...pointers.values()].find((p) => p !== next);
@@ -139,19 +183,29 @@ export function navigation(
       view.x += next.x - previous.x;
       view.y += next.y - previous.y;
       render();
+    } else {
+      startDrag(next, event);
+      drag?.move(view.world(next));
     }
   };
-  canvas.onpointercancel = (event) => {
-    pointers.delete(event.pointerId);
-    down = lastTap = undefined;
+  canvas.onblur = cancel;
+  canvas.onpointercancel = canvas.onlostpointercapture = (event) => {
+    if (pointers.delete(event.pointerId)) cancel();
   };
   canvas.onpointerup = (event) => {
-    if (!pointers.delete(event.pointerId) || !down) return;
+    if (!pointers.delete(event.pointerId)) return;
     const end = point(event);
+    startDrag(end, event);
+    if (drag) {
+      drag.end(view.world(end));
+      drag = undefined;
+      return;
+    }
+    if (!down) return;
     down = undefined;
     const double =
       lastTap && event.timeStamp - lastTap.time < 400 && distance(lastTap.point, end) < 20;
     lastTap = double ? undefined : { point: end, time: event.timeStamp };
-    tap(view.world(end), tool === "text" || !!double);
+    actions.tap(view.world(end), tool === "text" || !!double);
   };
 }

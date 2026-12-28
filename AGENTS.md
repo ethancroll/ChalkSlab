@@ -34,6 +34,7 @@ ChalkSlab is a self-hosted whiteboard for quick notes and visual research. Manag
 - Give desktop and touch equal priority. Check each core workflow once with a mouse and keyboard and once on a touchscreen.
 - Keep the active drawing tool selected after each use until the user switches tools or presses Escape.
 - Use one finger for the active tool and two fingers to pan or pinch to zoom.
+- Drag a placed text note to move it with either Select or Text. A tap or click with Text still opens the editor.
 - Double-click empty space to type directly on the canvas. On touchscreens, double-tap empty space in selection mode. While editing text, Enter inserts a newline and Escape finishes editing and keeps the text.
 - Limit first-release shortcuts to standard undo, redo, cut, copy, paste, select all, and delete commands. While typing, apply those commands to the text being edited. Omit single-letter tool shortcuts.
 
