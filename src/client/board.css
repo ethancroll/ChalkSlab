@@ -3,6 +3,18 @@
   overflow: hidden;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
+  --green: #228153;
+  --blue: #2266d1;
+  --violet: #8648c4;
+  --red: #d34042;
+  --amber: #bd7205;
+}
+:root[data-theme="dark"] .workspace {
+  --green: #68cf94;
+  --blue: #77afff;
+  --violet: #c09afa;
+  --red: #ff8884;
+  --amber: #ffc155;
 }
 .workspace .topbar {
   width: calc(100% - 48px);
@@ -64,7 +76,7 @@
   position: relative;
   overflow: hidden;
 }
-canvas {
+#board > canvas {
   display: block;
   width: 100%;
   height: 100%;
@@ -93,9 +105,13 @@ canvas {
   bottom: max(env(safe-area-inset-bottom), 22px);
   left: 50%;
   transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 2px;
+  display: grid;
+  grid-template-areas:
+    "stroke edges"
+    "modes nav";
+  min-width: 0;
+  width: max-content;
+  max-width: calc(100% - 12px);
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 6px;
@@ -104,15 +120,82 @@ canvas {
     0 1px 4px #0e29180c;
   background: var(--paper);
 }
+#tools fieldset {
+  min-width: 0;
+  padding: 0;
+  border: none;
+}
+#stroke {
+  grid-area: stroke;
+}
+#tools fieldset:not([hidden]),
+#stroke:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+#modes {
+  grid-area: modes;
+}
+#navigation {
+  grid-area: nav;
+}
+#edges {
+  grid-area: edges;
+}
+#stroke:not([hidden]),
+#edges:not([hidden]) {
+  padding-bottom: 5px;
+  margin-bottom: 5px;
+  border-bottom: 1px solid var(--border);
+}
+#stroke:has(+ #edges[hidden]) {
+  grid-column: 1 / -1;
+}
 #tools button {
   border: none;
-  width: clamp(36px, 11.5vw, 44px);
+  width: 44px;
   min-height: 44px;
   padding: 0;
 }
 #tools button[aria-pressed="true"] {
   background: var(--active);
   color: var(--accent);
+}
+#stroke button {
+  width: 36px;
+  min-height: 36px;
+}
+#colors button::before,
+#widths button::before {
+  content: "";
+  display: block;
+  border-radius: 99px;
+}
+#colors button::before {
+  width: 20px;
+  height: 20px;
+  background: var(--swatch);
+}
+#tools #colors button[aria-pressed="true"] {
+  background: transparent;
+}
+#colors button[aria-pressed="true"]::before {
+  outline: 2px solid var(--swatch);
+  outline-offset: 3px;
+}
+#widths button::before {
+  width: 20px;
+  height: var(--weight);
+  background: currentColor;
+}
+#edges button {
+  width: auto;
+  min-height: 36px;
+  padding: 0 7px;
+  font-size: 13px;
+  gap: 4px;
 }
 #tools svg {
   width: 22px;
@@ -197,6 +280,12 @@ dialog p {
   max-height: 26vh;
   background: var(--wash);
 }
+#conflict canvas {
+  display: block;
+  width: 100%;
+  max-height: 16vh;
+  object-fit: contain;
+}
 #combine textarea {
   resize: vertical;
   background: var(--paper);
@@ -249,5 +338,38 @@ dialog p {
   .actions button {
     font-size: 14px;
     padding-inline: 10px;
+  }
+  #tools:not([hidden]) {
+    bottom: max(env(safe-area-inset-bottom), 10px);
+    grid-template-areas:
+      "stroke stroke"
+      "edges nav"
+      "modes modes";
+  }
+  #modes .divider,
+  #edges span,
+  #edges[hidden] ~ #navigation .divider {
+    display: none;
+  }
+  #edges[hidden] ~ #navigation {
+    grid-column: 1 / -1;
+  }
+  #edges:not([hidden]) {
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+  #modes button,
+  #edges button,
+  #navigation button {
+    width: min(44px, (100vw - 40px) / 8);
+  }
+  #stroke button {
+    width: min(38px, (100vw - 54px) / 9);
+    min-height: 40px;
+  }
+  #colors button::before {
+    width: 17px;
+    height: 17px;
   }
 }

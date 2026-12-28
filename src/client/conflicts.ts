@@ -1,6 +1,37 @@
 import { type Item, TITLE } from "../model";
+import { geometry, paint } from "./drawing";
 import type { BoardState } from "./state";
 import { element } from "./ui";
+
+function version(container: HTMLElement, item: Item) {
+  const drawing = item.drawing;
+  if (!drawing) {
+    container.textContent = item.text || "(Deleted)";
+    return;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = 440;
+  canvas.height = 204;
+  canvas.setAttribute(
+    "aria-label",
+    `${drawing.color} ${drawing.kind}, stroke width ${drawing.width}`,
+  );
+  container.replaceChildren(canvas);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const { path, bounds } = geometry(drawing);
+  const scale = Math.min(
+    4,
+    (canvas.width - 20) / bounds.width,
+    (canvas.height - 20) / bounds.height,
+  );
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.scale(scale, scale);
+  paint(ctx, getComputedStyle(container), drawing, path, {
+    x: -bounds.x - bounds.width / 2,
+    y: -bounds.y - bounds.height / 2,
+  });
+}
 
 export function reviewConflict(state: BoardState, resolved: () => void) {
   const dialog = element<HTMLDialogElement>("#conflict");
@@ -10,6 +41,7 @@ export function reviewConflict(state: BoardState, resolved: () => void) {
   if (!local) return;
 
   const title = local.id === TITLE;
+  const drawing = local.drawing || remote.drawing;
   const moved = !title && (local.x !== remote.x || local.y !== remote.y);
   const position = (item: Item) =>
     moved ? `X ${item.x.toLocaleString()} · Y ${item.y.toLocaleString()}` : "";
@@ -18,16 +50,18 @@ export function reviewConflict(state: BoardState, resolved: () => void) {
   const merge = element("#merge");
   element("#conflict-heading").textContent = title
     ? "Two board titles"
-    : "Two versions of this note";
-  element("#local").textContent = local.text || "(Deleted)";
-  element("#remote").textContent = remote.text || "(Deleted)";
+    : drawing
+      ? "Two versions of this drawing"
+      : "Two versions of this note";
+  version(element("#local"), local);
+  version(element("#remote"), remote);
   element("#local-position").textContent = position(local);
   element("#remote-position").textContent = position(remote);
   element("span", combine).textContent = moved
     ? "Combined note at this device’s position"
     : "Combined note";
   combine.hidden = true;
-  merge.hidden = title;
+  merge.hidden = title || !!drawing;
   merge.textContent = "Combine";
 
   const use = (chosen: Item) => {

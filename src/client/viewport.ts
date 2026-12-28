@@ -1,9 +1,6 @@
+import type { Drawing, Point } from "../model";
+import { type Tool, toolbar } from "./toolbar";
 import { element } from "./ui";
-
-export interface Point {
-  x: number;
-  y: number;
-}
 
 export interface Bounds extends Point {
   width: number;
@@ -30,8 +27,8 @@ export class Viewport {
     this.y = at.y - anchor.y * this.zoom;
   }
 
-  fit(canvas: HTMLCanvasElement, notes: Bounds[]) {
-    if (!notes.length) {
+  fit(canvas: HTMLCanvasElement, bounds: Bounds[], toolbarHeight: number) {
+    if (!bounds.length) {
       this.x = this.y = 0;
       this.zoom = 1;
       return;
@@ -40,14 +37,14 @@ export class Viewport {
       top = Infinity,
       right = -Infinity,
       bottom = -Infinity;
-    for (const rect of notes) {
+    for (const rect of bounds) {
       left = Math.min(left, rect.x);
       top = Math.min(top, rect.y);
       right = Math.max(right, rect.x + rect.width);
       bottom = Math.max(bottom, rect.y + rect.height);
     }
     const width = canvas.clientWidth;
-    const height = Math.max(80, canvas.clientHeight - 80);
+    const height = Math.max(80, canvas.clientHeight - toolbarHeight);
     this.zoom = Math.min(1, (width - 48) / (right - left), (height - 48) / (bottom - top));
     this.x = (width - (left + right) * this.zoom) / 2;
     this.y = (height - (top + bottom) * this.zoom) / 2;
@@ -56,15 +53,17 @@ export class Viewport {
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
-interface Drag {
+export interface Drag {
   move(point: Point): void;
   end(drop?: Point): void;
 }
 
 interface CanvasActions<T> {
-  hit(point: Point): T | undefined;
-  tap(point: Point, edit: boolean): void;
+  select(tool: Tool): void;
+  hit(point: Point, textOnly: boolean): T | undefined;
+  tap(point: Point, edit: boolean, textOnly: boolean): void;
   drag(target: T, origin: Point): Drag;
+  start(tool: Drawing | "eraser", origin: Point): Drag;
 }
 
 export function navigation<T>(
@@ -86,23 +85,20 @@ export function navigation<T>(
   element("#zoom").onclick = () => zoom(1);
   element("#fit").onclick = fit;
 
-  let tool = "select";
-  const buttons = document.querySelectorAll<HTMLButtonElement>("[data-tool]");
+  const tools = toolbar((tool) => {
+    cancel();
+    actions.select(tool);
+  });
   function cursor(overItem = false) {
-    canvas.style.cursor =
-      tool === "pan" ? "grab" : overItem ? "move" : tool === "text" ? "text" : "default";
+    const { tool } = tools;
+    if (tool === "pan") canvas.style.cursor = "grab";
+    else if (tool === "text" || tool === "select")
+      canvas.style.cursor = overItem ? "move" : tool === "text" ? "text" : "default";
+    else canvas.style.cursor = "crosshair";
   }
-  function select(next: string) {
-    tool = next;
-    for (const button of buttons)
-      button.setAttribute("aria-pressed", String(button.dataset.tool === next));
-    cursor();
-  }
-  for (const button of buttons) button.onclick = () => select(button.dataset.tool ?? "select");
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !event.isComposing) {
-      cancel();
-      select("select");
+      tools.select("select");
     }
   });
 
@@ -145,25 +141,34 @@ export function navigation<T>(
     down = lastTap = undefined;
   }
 
+  // Pointer events handle the entire gesture. Prevent a fast stroke from being
+  // treated as a fling that consumes the next tap on a toolbar button.
+  canvas.addEventListener("touchstart", (event) => event.preventDefault(), { passive: false });
   canvas.onpointerdown = (event) => {
     if (event.button > 1) return;
     canvas.focus({ preventScroll: true });
     canvas.setPointerCapture(event.pointerId);
     const screen = point(event);
     pointers.set(event.pointerId, screen);
+    const { tool } = tools;
     panning = tool === "pan" || event.button === 1;
     if (pointers.size > 1 || panning) {
       cancel();
       return;
     }
     const world = view.world(screen);
-    down = { screen, world, target: actions.hit(world) };
+    if (tool === "select" || tool === "text") {
+      down = { screen, world, target: actions.hit(world, tool === "text") };
+    } else if (tool !== "pan") {
+      drag = actions.start(tool === "eraser" ? tool : tools.drawing(tool), world);
+    }
   };
   canvas.onpointermove = (event) => {
     const previous = pointers.get(event.pointerId);
     const next = point(event);
     if (!previous) {
-      if (!pointers.size) cursor(!!actions.hit(view.world(next)));
+      if (!pointers.size && (tools.tool === "select" || tools.tool === "text"))
+        cursor(!!actions.hit(view.world(next), tools.tool === "text"));
       return;
     }
     pointers.set(event.pointerId, next);
@@ -206,6 +211,6 @@ export function navigation<T>(
     const double =
       lastTap && event.timeStamp - lastTap.time < 400 && distance(lastTap.point, end) < 20;
     lastTap = double ? undefined : { point: end, time: event.timeStamp };
-    actions.tap(view.world(end), tool === "text" || !!double);
+    actions.tap(view.world(end), tools.tool === "text" || !!double, tools.tool === "text");
   };
 }

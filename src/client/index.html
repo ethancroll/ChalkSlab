@@ -69,30 +69,65 @@
     </main>
 
     <main id="board" hidden>
-      <canvas tabindex="0" aria-label="Board canvas. Double-click or double-tap to write a note. Drag a note to move it."></canvas>
+      <canvas tabindex="0" aria-label="Board canvas. Select a drawing tool or double-click or double-tap with Select to write a note. Drag with Select to move items."></canvas>
       <textarea id="editor" wrap="off" aria-label="Note text" hidden></textarea>
       <p id="hint" hidden></p>
       <fieldset id="tools" aria-label="Board tools" hidden>
-        <button type="button" title="Select" aria-label="Select" data-tool="select" aria-pressed="true">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 15 10-7 .8L9 20Z" /></svg>
-        </button>
-        <button type="button" title="Pan" aria-label="Pan" data-tool="pan" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 12V5.5a1.5 1.5 0 0 1 3 0V10 3.5a1.5 1.5 0 0 1 3 0V10 5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v6c0 5-2.5 8-7 8-3 0-4.5-1-6-3l-4-6a1.7 1.7 0 0 1 2.6-2L7.5 13" /></svg>
-        </button>
-        <button type="button" title="Text" aria-label="Text" data-tool="text" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8V5h14v3m-7-3v14m-3 0h6" /></svg>
-        </button>
-        <span class="divider"></span>
-        <button type="button" id="out" title="Zoom out" aria-label="Zoom out">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
-        </button>
-        <button type="button" id="zoom" title="Reset zoom" aria-label="Reset zoom">100%</button>
-        <button type="button" id="in" title="Zoom in" aria-label="Zoom in">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
-        </button>
-        <button type="button" id="fit" title="Zoom to fit" aria-label="Zoom to fit">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5h4m8 0h4v4m0 6v4h-4m-8 0H4v-4" /><rect x="8" y="9" width="8" height="6" rx="1" /></svg>
-        </button>
+        <div id="stroke" hidden>
+          <fieldset id="colors" aria-label="Stroke color"></fieldset>
+          <span class="divider"></span>
+          <fieldset id="widths" aria-label="Stroke width"></fieldset>
+        </div>
+        <fieldset id="edges" aria-label="Edge style" hidden>
+          <button type="button" title="Precise" aria-label="Precise" id="precise" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16 21 8"/></svg>
+            <span>Precise</span>
+          </button>
+          <button type="button" title="Hand-drawn" aria-label="Hand-drawn" id="hand-drawn" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16C8 6 11 18 15 11Q18 6 21 8"/></svg>
+            <span>Hand-drawn</span>
+          </button>
+        </fieldset>
+        <fieldset id="modes" aria-label="Tools">
+          <button type="button" title="Select" aria-label="Select" data-tool="select" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 15 10-7 .8L9 20Z" /></svg>
+          </button>
+          <button type="button" title="Pan" aria-label="Pan" data-tool="pan" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 12V5.5a1.5 1.5 0 0 1 3 0V10 3.5a1.5 1.5 0 0 1 3 0V10 5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v6c0 5-2.5 8-7 8-3 0-4.5-1-6-3l-4-6a1.7 1.7 0 0 1 2.6-2L7.5 13" /></svg>
+          </button>
+          <button type="button" title="Text" aria-label="Text" data-tool="text" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8V5h14v3m-7-3v14m-3 0h6" /></svg>
+          </button>
+          <span class="divider"></span>
+          <button type="button" title="Pen" aria-label="Pen" data-tool="pen" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1Zm10-10 4 4M4 16l4 4" /></svg>
+          </button>
+          <button type="button" title="Line" aria-label="Line" data-tool="line" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4" /></svg>
+          </button>
+          <button type="button" title="Arrow" aria-label="Arrow" data-tool="arrow" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 19 5M8 5h11v11" /></svg>
+          </button>
+          <button type="button" title="Shaded rectangle" aria-label="Shaded rectangle" data-tool="rectangle" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1" fill="currentColor" fill-opacity=".18" /></svg>
+          </button>
+          <button type="button" title="Eraser" aria-label="Eraser" data-tool="eraser" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 13.5 10-10a2 2 0 0 1 3 0l4 4a2 2 0 0 1 0 3L11 20H7l-3.5-3.5a2 2 0 0 1 0-3ZM8 9l7 7M11 20h10" /></svg>
+          </button>
+        </fieldset>
+        <fieldset id="navigation" aria-label="Zoom">
+          <span class="divider"></span>
+          <button type="button" id="out" title="Zoom out" aria-label="Zoom out">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+          </button>
+          <button type="button" id="zoom" title="Reset zoom" aria-label="Reset zoom">100%</button>
+          <button type="button" id="in" title="Zoom in" aria-label="Zoom in">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
+          </button>
+          <button type="button" id="fit" title="Zoom to fit" aria-label="Zoom to fit">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5h4m8 0h4v4m0 6v4h-4m-8 0H4v-4" /><rect x="8" y="9" width="8" height="6" rx="1" /></svg>
+          </button>
+        </fieldset>
       </fieldset>
     </main>
     <dialog id="conflict" aria-labelledby="conflict-heading">
