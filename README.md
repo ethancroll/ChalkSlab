@@ -1,17 +1,36 @@
 # ChalkSlab
-A syncing, self-hosted whiteboard software
 
-The idea for ChalkSlab was to have a whiteboard that goes where you do. Syncing over any connected device, and feature rich white boarding is the goal of ChalkSlab.
+ChalkSlab is a self-hosted whiteboard for quick notes and visual research across devices. The project is currently in the planning stage.
 
-## List of things to do
-- [ ] set up the bun project
-- [ ] set up the data structure (text, code, lines, drawing, boxes w/ shading, eraser)
-- [ ] get basic hosting working
-- [ ] allow multiple fonts
-- [ ] add sqlite integration
-- [ ] add multible whiteboards with a dashboard
-- [ ] set up the release cd
-- [ ] add updating in the web ui
-- [ ] add native Tailscale integration
-- [ ] add database backups
-- [ ] figure out version testing
+## Milestone 1 — Multiple boards and two-device text sync
+
+Start a to-do list on a laptop, open the same board on a phone, and add a line. The laptop should show the change without a refresh. Notes on other boards should stay untouched.
+
+### Implementation plan
+
+- [ ] **Set up the server.** Use strict TypeScript and one Bun process to serve the web app and sync API. Listen on localhost by default. Store boards, text items, and their revisions in SQLite.
+- [ ] **Build the dashboard.** At `/`, show recent boards and a prominent **New board** button. Let users create and reopen multiple boards. Give each board a stable link that opens it directly.
+- [ ] **Edit multiline notes.** Use Canvas 2D and native browser controls. Double-click empty space or double-tap in selection mode to start typing. Enter adds a line. Escape keeps the text and finishes editing.
+- [ ] **Sync in both directions.** Every five seconds, send the last known board revision and pending changes. Fetch newer items even when the local device is idle. Transfer only changed items during routine sync.
+- [ ] **Protect pending edits.** Keep edits to different notes. If both devices change the same note, show both versions and let the user choose or combine them. Retry failed saves while the tab stays open and warn before leaving with unsaved work.
+
+### Manual acceptance checks
+
+Use a desktop and a touchscreen device connected to the same host through Tailscale or a reverse proxy.
+
+1. Create two boards from the dashboard. Write a list with a blank line on the first board. Reopen both from the dashboard and verify that only the first contains the list.
+2. Open the first board’s direct link on the touchscreen and add a line. Once the desktop shows the change, edit the list there. Each device should see the other’s saved change on its next successful sync without reloading.
+3. Edit different notes at the same time and confirm that both changes survive. Then edit the same note on both devices before either syncs. Combine the two versions and confirm that both devices show the result.
+4. Disconnect one device, edit a note, and check the warning when trying to leave. Stay on the page, reconnect, and verify that the pending edit reaches the other device.
+5. After syncing, restart the server and reopen both boards. Verify that the links still work and the saved text and blank lines are intact.
+
+## Remaining roadmap
+
+- [ ] Add photo pasting, moving, and resizing for visual research.
+- [ ] Add infinite canvas navigation with panning, zooming, pinch-to-zoom, and zoom to fit.
+- [ ] Add a freehand pen, eraser, straight lines, arrows, and shaded rectangles.
+- [ ] Add code blocks and multiple fonts.
+- [ ] Support 30-day board Trash, on-demand database backups, and backups before upgrades.
+- [ ] Automate standalone builds and draft releases for Linux, macOS, and Windows on x64 and ARM64.
+- [ ] Add web-based updates, rollback, and manual startup and upgrade checks across versions.
+- [ ] Add native Tailscale integration.
