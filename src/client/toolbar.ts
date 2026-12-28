@@ -9,7 +9,7 @@ import {
   type Stroke,
   widths,
 } from "../model";
-import { element } from "./ui";
+import { dismissibleMenu, element } from "./ui";
 
 export type Tool = "select" | "pan" | "text" | "eraser" | Drawing["kind"];
 type StrokeChange = { color: Stroke["color"] } | { width: Stroke["width"] };
@@ -18,6 +18,10 @@ export type StyleChange = StrokeChange | { fontSize: number };
 export function toolbar(change: (tool: Tool) => void, restyle: (style: StyleChange) => void) {
   const buttons = document.querySelectorAll<HTMLButtonElement>("[data-tool]");
   const stroke = element("#stroke");
+  const picker = element<HTMLDetailsElement>("#color-picker");
+  const closePicker = dismissibleMenu(picker);
+  const currentColor = element("summary", picker);
+  const colorName = element("span", currentColor);
   const palette = element("#colors");
   const weights = element("#widths");
   const textSizes = element("#text-sizes");
@@ -49,6 +53,7 @@ export function toolbar(change: (tool: Tool) => void, restyle: (style: StyleChan
         Object.assign(brush, patch);
         showSelection();
       }
+      if ("color" in patch) closePicker();
     };
     group.append(button);
     return button;
@@ -74,9 +79,18 @@ export function toolbar(change: (tool: Tool) => void, restyle: (style: StyleChan
           ? undefined
           : brush;
     stroke.hidden = !style;
-    if (!style) return;
+    if (!style) {
+      picker.open = false;
+      return;
+    }
     for (const [i, button] of swatches.entries()) {
-      button.setAttribute("aria-pressed", String(colors[i] === style.color));
+      const selected = colors[i] === style.color;
+      button.setAttribute("aria-pressed", String(selected));
+      if (selected) {
+        currentColor.style.setProperty("--swatch", `var(--${style.color})`);
+        currentColor.setAttribute("aria-label", `Color, ${button.title}`);
+        colorName.textContent = button.title;
+      }
     }
     weights.hidden = "fontSize" in style;
     textSizes.hidden = "width" in style;

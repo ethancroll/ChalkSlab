@@ -88,7 +88,13 @@
       <p id="hint" hidden></p>
       <fieldset id="tools" aria-label="Board tools" hidden>
         <div id="stroke" hidden>
-          <fieldset id="colors" aria-label="Color"></fieldset>
+          <details id="color-picker">
+            <summary title="Change color">
+              <span>Ink</span>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 10 4-4 4 4" /></svg>
+            </summary>
+            <fieldset id="colors" aria-label="Color"></fieldset>
+          </details>
           <fieldset id="widths" aria-label="Stroke width"></fieldset>
           <fieldset id="text-sizes" aria-label="Text size" hidden>
             <button type="button" id="smaller" title="Decrease text size" aria-label="Decrease text size">A−</button>

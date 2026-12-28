@@ -25,7 +25,7 @@ ChalkSlab is a self-hosted whiteboard for quick notes and visual research. Manag
 - Provide an infinite canvas with panning, zooming, pinch-to-zoom, and a zoom-to-fit action that brings all board content into view.
 - Start new boards with a subtle dotted grid. Follow the device’s light or dark theme by default and provide a manual theme switch.
 - Keep both themes black, white, and gray. Reserve brown for primary actions.
-- Use one floating toolbar that expands to show styling controls.
+- Use one floating toolbar that expands to show styling controls. Show the current color in a compact picker and reveal the palette when opened.
 - Include a freehand pen, eraser, straight lines, arrows, and shaded rectangles.
 - Erase whole strokes, shapes, and text notes.
 - Use Select to resize and recolor placed drawings and text notes. Offer stroke width for drawings and font size for notes.

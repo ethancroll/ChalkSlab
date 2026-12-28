@@ -7,9 +7,31 @@ export function element<T extends HTMLElement = HTMLElement>(
   return node;
 }
 
+export function dismissibleMenu(menu: HTMLDetailsElement) {
+  const trigger = element("summary", menu);
+
+  function close() {
+    menu.open = false;
+    trigger.focus();
+  }
+
+  function closeOutside(event: Event) {
+    if (menu.open && !menu.contains(event.target as Node)) menu.open = false;
+  }
+  document.addEventListener("pointerdown", closeOutside);
+  document.addEventListener("focusin", closeOutside);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && menu.open) {
+      event.stopPropagation();
+      close();
+    }
+  });
+  return close;
+}
+
 export function themeMenu() {
   const menu = element<HTMLDetailsElement>("#theme");
-  const trigger = element("summary", menu);
+  const close = dismissibleMenu(menu);
   const media = matchMedia("(prefers-color-scheme: dark)");
   const choices = Array.from(menu.querySelectorAll<HTMLInputElement>("input"));
 
@@ -26,11 +48,6 @@ export function themeMenu() {
       choices.find((option) => option.value === saved) ?? element<HTMLInputElement>("input", menu);
     choice.checked = true;
     apply();
-  }
-
-  function close() {
-    menu.open = false;
-    trigger.focus();
   }
 
   restore();
@@ -53,15 +70,4 @@ export function themeMenu() {
       close();
     }
   };
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && menu.open) {
-      event.stopPropagation();
-      close();
-    }
-  });
-  function closeOutside(event: Event) {
-    if (menu.open && !menu.contains(event.target as Node)) menu.open = false;
-  }
-  document.addEventListener("pointerdown", closeOutside);
-  document.addEventListener("focusin", closeOutside);
 }

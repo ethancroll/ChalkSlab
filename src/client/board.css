@@ -196,15 +196,43 @@
   font-variant-numeric: tabular-nums;
   font-size: 13px;
 }
-#stroke button {
-  width: 38px;
-  height: 40px;
+#color-picker summary {
+  width: 106px;
+  min-height: 42px;
+  padding-inline: 10px;
+  font-size: 13px;
 }
+#color-picker summary svg {
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  color: var(--muted);
+}
+#color-picker[open] summary {
+  background: var(--hover);
+}
+#color-picker[open] summary svg {
+  transform: rotate(180deg);
+}
+#colors {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  width: max-content;
+  padding: 5px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+#color-picker summary::before,
 #colors button::before,
 #widths button::before {
   content: "";
   border-radius: 100px;
 }
+#color-picker summary::before,
 #colors button::before {
   width: 17px;
   height: 17px;
@@ -337,10 +365,6 @@ dialog p {
   #modes button {
     width: min(44px, (100vw - 44px) / 8);
     height: 44px;
-  }
-  #stroke button,
-  #font-size {
-    width: min(38px, (100vw - 60px) / 9);
   }
   .versions {
     grid-template-columns: 1fr;
