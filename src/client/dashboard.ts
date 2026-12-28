@@ -1,24 +1,24 @@
 import type { BoardSummary } from "../model";
 import { element } from "./ui";
 
-function card(board: BoardSummary) {
-  const template = element<HTMLTemplateElement>("#card");
-  const link = element<HTMLAnchorElement>(
-    "a",
-    template.content.cloneNode(true) as DocumentFragment,
-  );
-  link.href = `/boards/${board.id}`;
-  element("h2", link).textContent = board.title;
-  element(".dotted span", link).textContent = board.preview;
-  const date = new Date(board.updatedAt);
-  const time = element<HTMLTimeElement>("time", link);
-  time.dateTime = date.toISOString();
-  time.textContent = `Edited ${date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`;
-  return link;
+const edited = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+function boardRow(board: BoardSummary) {
+  const template = element<HTMLTemplateElement>("#board-row");
+  const row = template.content.cloneNode(true) as DocumentFragment;
+  element<HTMLAnchorElement>("a", row).href = `/boards/${board.id}`;
+  element("h2", row).textContent = board.title;
+  element("p", row).textContent = board.preview?.trim().replace(/\n+/g, " · ") ?? "";
+  const time = element<HTMLTimeElement>("time", row);
+  time.dateTime = new Date(board.updatedAt).toISOString();
+  time.textContent = edited.format(board.updatedAt);
+  time.setAttribute("aria-label", `Edited ${time.textContent}`);
+  return row;
 }
 
 export function dashboard() {
-  element("#dashboard").hidden = false;
+  const library = element("#dashboard");
+  library.hidden = false;
   const create = element<HTMLButtonElement>("#new-board");
   const error = element("#error");
   const fail = (message: string) => {
@@ -51,8 +51,11 @@ export function dashboard() {
       const response = await fetch("/api/boards");
       if (!response.ok) throw new Error();
       const boards: BoardSummary[] = await response.json();
-      element("#welcome").hidden = boards.length > 0;
-      element("#boards").replaceChildren(...boards.map(card));
+      const empty = boards.length === 0;
+      library.classList.toggle("empty", empty);
+      element("#welcome").hidden = !empty;
+      element("h1", library).textContent = empty ? "No boards yet" : "Recent boards";
+      element("#boards").replaceChildren(...boards.map(boardRow));
     } catch {
       fail("Couldn’t load boards. Check your connection and reload the page.");
     }

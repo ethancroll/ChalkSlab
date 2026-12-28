@@ -69,7 +69,7 @@ export function boardCanvas(items: Map<string, Item>, edit: (item: Item) => void
       else paintNote(ctx, style, item);
     }
     if (selection) {
-      ctx.strokeStyle = style.getPropertyValue("--accent");
+      ctx.strokeStyle = style.getPropertyValue("--muted");
       drawSelection(
         ctx,
         selection,
@@ -274,8 +274,8 @@ export function boardCanvas(items: Map<string, Item>, edit: (item: Item) => void
     }
   };
   hint.textContent = matchMedia("(pointer: coarse)").matches
-    ? "Double-tap anywhere to write a note"
-    : "Double-click anywhere to write a note";
+    ? "Double-tap to write a note"
+    : "Double-click to write a note";
   new ResizeObserver(resize).observe(canvas);
   window.addEventListener("themechange", draw);
   resize();
