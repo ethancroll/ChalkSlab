@@ -78,7 +78,16 @@ ChalkSlab is a self-hosted whiteboard for quick notes and visual research. Manag
 - Use strict TypeScript, small modules, automated formatting, and linting.
 - Manually test each new feature using the affected workflows. Report what you checked and any gaps. Keep development checks focused on the change.
 - Keep CI minimal for now. Do not build out a large automated test suite or run a full suite on every pull request, release, or deployment. Keep release automation focused on building and packaging.
-- When scaffolding the app, document the verified setup, development, and testing commands here.
+
+### Local commands
+
+Run these from the repository root. Verified with Bun 1.4.4.
+
+- `bun install --frozen-lockfile` installs the pinned development tools. TypeScript and Bun’s types provide strict checks. Biome formats and lints the project. The app has no third-party runtime dependencies.
+- `bun run dev` watches the server and rebuilds browser assets on refresh. `bun run start` runs without the development watcher. Both default to `http://127.0.0.1:3000/`.
+- `CHALKSLAB_DB=/tmp/chalkslab-check.sqlite PORT=34569 bun run start` runs a separate test instance on Linux or macOS. Choose a fresh database path for each manual run. Reuse that path for the restart check.
+- `bun run format` applies formatting and safe lint fixes. `bun run check` checks types, formatting, and lint without editing files.
+- `bun test` runs focused sync checks with in-memory data. Use the [manual acceptance checks](README.md#manual-acceptance-checks) for the desktop and touch workflows.
 
 ## Branches and pull requests
 
