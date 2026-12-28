@@ -9,28 +9,59 @@ export function element<T extends HTMLElement = HTMLElement>(
 
 export function themeMenu() {
   const menu = element<HTMLDetailsElement>("#theme");
+  const trigger = element("summary", menu);
   const media = matchMedia("(prefers-color-scheme: dark)");
-  const options = menu.querySelectorAll<HTMLInputElement>("input");
-  const set = () => {
+  const choices = Array.from(menu.querySelectorAll<HTMLInputElement>("input"));
+
+  function apply() {
     const mode = element<HTMLInputElement>("input:checked", menu).value;
     document.documentElement.dataset.theme =
       mode === "system" ? (media.matches ? "dark" : "light") : mode;
     window.dispatchEvent(new Event("themechange"));
-  };
-  const saved = localStorage.getItem("theme");
-  const choice = Array.from(options).find((item) => item.value === saved);
-  (choice ?? element<HTMLInputElement>("input", menu)).checked = true;
-  set();
-  media.addEventListener("change", set);
+  }
+
+  function restore() {
+    const saved = localStorage.getItem("theme");
+    const choice =
+      choices.find((option) => option.value === saved) ?? element<HTMLInputElement>("input", menu);
+    choice.checked = true;
+    apply();
+  }
+
+  function close() {
+    menu.open = false;
+    trigger.focus();
+  }
+
+  restore();
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) restore();
+  });
+  media.addEventListener("change", apply);
   menu.onchange = () => {
     localStorage.setItem("theme", element<HTMLInputElement>("input:checked", menu).value);
-    set();
-    menu.open = false;
+    apply();
   };
-  document.addEventListener("pointerdown", (event) => {
-    if (!menu.contains(event.target as Node)) menu.open = false;
-  });
+
+  // Arrow keys change the checked radio without leaving the menu.
+  menu.onclick = (event) => {
+    if (event.detail && event.target instanceof Element && event.target.closest("label")) close();
+  };
+  menu.onkeydown = (event) => {
+    if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
+      event.preventDefault();
+      close();
+    }
+  };
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") menu.open = false;
+    if (event.key === "Escape" && menu.open) {
+      event.stopPropagation();
+      close();
+    }
   });
+  function closeOutside(event: Event) {
+    if (menu.open && !menu.contains(event.target as Node)) menu.open = false;
+  }
+  document.addEventListener("pointerdown", closeOutside);
+  document.addEventListener("focusin", closeOutside);
 }
