@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { BoardState } from "../src/client/state";
+import type { Item } from "../src/model";
 
 const note = { id: "a", revision: 0, text: "One", x: 0, y: 0 };
 
@@ -52,4 +53,24 @@ test("a remote edit during a poll cannot overwrite typing or a subsequent merge"
   });
   state.resolve(remote, { ...note, text: "One\nTwo" });
   expect(state.request().changes).toEqual([{ ...note, revision: 2, text: "One\nTwo" }]);
+});
+
+test("choosing the remote stroke preserves its points and clears the pending edit", () => {
+  const state = new BoardState();
+  const stroke: Item = {
+    ...note,
+    text: "",
+    drawing: { kind: "pen", color: "ink", width: 2, points: [{ x: -3, y: 1 }] },
+  };
+  const remote: Item = {
+    ...stroke,
+    revision: 2,
+    drawing: { kind: "pen", color: "ink", width: 2, points: [{ x: -3, y: 2 }] },
+  };
+  state.edit(stroke);
+  state.receive(state.request(), { revision: 2, items: [remote], conflicts: ["a"], reset: false });
+  expect(state.conflicts.get("a")).toEqual(remote);
+  state.resolve(remote, remote);
+  expect(state.items.get("a")).toEqual(remote);
+  expect(state.unsaved).toBe(false);
 });

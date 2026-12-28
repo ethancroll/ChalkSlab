@@ -1,8 +1,26 @@
-import { type SyncRequest, TITLE } from "../model";
+import { colors, type Drawing, type Point, type SyncRequest, TITLE, widths } from "../model";
 import type { openStore } from "./store";
 
 function validRevision(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function validPoint(point: Point) {
+  return Number.isFinite(point?.x) && Number.isFinite(point?.y);
+}
+
+function validDrawing(drawing: Drawing) {
+  if (!drawing || !colors.includes(drawing.color) || !widths.includes(drawing.width)) return false;
+  switch (drawing.kind) {
+    case "pen":
+      return Array.isArray(drawing.points) && drawing.points.every(validPoint);
+    case "line":
+    case "arrow":
+    case "rectangle":
+      return validPoint(drawing.end) && typeof drawing.handDrawn === "boolean";
+    default:
+      return false;
+  }
 }
 
 function validSync(body: Partial<SyncRequest> | null): body is SyncRequest {
@@ -16,9 +34,9 @@ function validSync(body: Partial<SyncRequest> | null): body is SyncRequest {
       ids.has(item.id) ||
       !validRevision(item.revision) ||
       item.revision > body.revision ||
-      !Number.isFinite(item.x) ||
-      !Number.isFinite(item.y) ||
+      !validPoint(item) ||
       typeof item.text !== "string" ||
+      (item.drawing !== undefined && (item.text !== "" || !validDrawing(item.drawing))) ||
       (item.id === TITLE && (!item.text.trim() || /[\r\n]/.test(item.text)))
     )
       return false;
