@@ -17,6 +17,24 @@ test("typing during a save keeps the newer draft and advances its base revision"
   expect(state.request().changes).toEqual([{ ...note, text: "One\n\nTwo", revision: 2 }]);
 });
 
+test("concurrent moves need review even when the text matches", () => {
+  const state = new BoardState();
+  state.revision = 2;
+  const local = { ...note, revision: 2, x: -32.5 };
+  const remote = { ...note, revision: 3, y: 80 };
+  state.edit(local);
+  state.receive(state.request(), {
+    revision: 3,
+    items: [remote],
+    conflicts: [note.id],
+    reset: false,
+  });
+  expect(state.conflicts.get(note.id)).toEqual(remote);
+  expect(state.items.get(note.id)).toEqual(local);
+  state.resolve(remote, local);
+  expect(state.request().changes).toEqual([{ ...local, revision: 3 }]);
+});
+
 test("a remote edit during a poll cannot overwrite typing or a subsequent merge", () => {
   const state = new BoardState();
   const request = state.request();
