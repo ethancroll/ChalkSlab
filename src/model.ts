@@ -24,10 +24,7 @@ export interface Stroke {
 
 // Coordinates are relative to the item's origin, so a move only changes x and y.
 export type Drawing = Stroke &
-  (
-    | { kind: "pen"; points: Point[] }
-    | { kind: "line" | "arrow" | "rectangle"; end: Point; handDrawn: boolean }
-  );
+  ({ kind: "pen"; points: Point[] } | { kind: "line" | "arrow" | "rectangle"; end: Point });
 
 export interface Item extends Point {
   id: string;
@@ -70,7 +67,7 @@ function sameDrawing(a?: Drawing, b?: Drawing) {
       a.points.every((p, i) => samePoint(p, b.points[i]))
     );
   }
-  return b.kind !== "pen" && a.handDrawn === b.handDrawn && samePoint(a.end, b.end);
+  return b.kind !== "pen" && samePoint(a.end, b.end);
 }
 
 export function sameContent(a: Item, b: Item) {

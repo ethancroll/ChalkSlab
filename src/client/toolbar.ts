@@ -3,23 +3,22 @@ import { element } from "./ui";
 
 export type Tool = "select" | "pan" | "text" | "eraser" | Drawing["kind"];
 
-export function toolbar(change: (tool: Tool) => void) {
+export function toolbar(change: (tool: Tool) => void, recolor: (color: Stroke["color"]) => void) {
   const buttons = document.querySelectorAll<HTMLButtonElement>("[data-tool]");
   const stroke = element("#stroke");
-  const edges = element("#edges");
+  const palette = element("#colors");
+  const weights = element("#widths");
   let tool: Tool = "select";
   let color: Stroke["color"] = "ink";
   let width: Stroke["width"] = 2;
-  let handDrawn = false;
 
   function select(next: Tool) {
     tool = next;
     for (const button of buttons) {
       button.setAttribute("aria-pressed", String(button.dataset.tool === next));
     }
-    edges.hidden = next !== "line" && next !== "arrow" && next !== "rectangle";
-    stroke.hidden = edges.hidden && next !== "pen";
     change(tool);
+    showSelection();
   }
   for (const button of buttons) button.onclick = () => select(button.dataset.tool as Tool);
 
@@ -37,35 +36,42 @@ export function toolbar(change: (tool: Tool) => void) {
     group.append(button);
     return button;
   }
-  for (const ink of colors) {
-    const button = option(element("#colors"), ink[0]?.toUpperCase() + ink.slice(1), () => {
-      color = ink;
+  const swatches = colors.map((ink) => {
+    const button = option(palette, ink.charAt(0).toUpperCase() + ink.slice(1), () => {
+      if (tool === "select") recolor(ink);
+      else color = ink;
     });
     button.style.setProperty("--swatch", `var(--${ink})`);
-  }
+    return button;
+  });
   for (const size of widths) {
-    const button = option(element("#widths"), `Stroke width ${size}`, () => {
+    const button = option(weights, `Stroke width ${size}`, () => {
       width = size;
     });
     button.style.setProperty("--weight", `${size}px`);
   }
-  for (const button of edges.querySelectorAll("button")) {
-    button.onclick = () => {
-      handDrawn = button.id === "hand-drawn";
-      for (const other of edges.children)
-        other.setAttribute("aria-pressed", String(other === button));
-    };
+
+  function showSelection(drawing?: Drawing) {
+    const rectangle = tool === "select" && drawing?.kind === "rectangle";
+    stroke.hidden =
+      !rectangle && (tool === "select" || tool === "pan" || tool === "text" || tool === "eraser");
+    weights.hidden = rectangle;
+    const current = rectangle ? drawing.color : color;
+    for (const [i, button] of swatches.entries()) {
+      button.setAttribute("aria-pressed", String(colors[i] === current));
+    }
   }
 
   return {
     select,
+    showSelection,
     get tool() {
       return tool;
     },
     drawing(kind: Drawing["kind"]): Drawing {
       return kind === "pen"
         ? { kind, color, width, points: [] }
-        : { kind, color, width, handDrawn, end: { x: 0, y: 0 } };
+        : { kind, color, width, end: { x: 0, y: 0 } };
     },
   };
 }

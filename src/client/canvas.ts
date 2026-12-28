@@ -124,6 +124,9 @@ export function boardCanvas(items: Map<string, Item>, edit: (item: Item) => void
   function refresh() {
     const empty = !placed.length;
     placed = [...items.values()].filter((item) => item.id !== TITLE && hasContent(item)).map(place);
+    const selection = selected ? items.get(selected) : undefined;
+    if (!selection || !hasContent(selection)) selected = undefined;
+    showSelection(selection?.drawing);
     if (active) {
       const latest = items.get(active.id);
       if (latest && !latest.drawing && (latest.text || !active.text)) {
@@ -174,6 +177,7 @@ export function boardCanvas(items: Map<string, Item>, edit: (item: Item) => void
   function tap(p: Point, begin: boolean, textOnly: boolean) {
     const note = hit(p, textOnly);
     selected = note?.id;
+    showSelection(note?.drawing);
     if (begin && !note?.drawing) {
       active = note ?? newItem({ x: p.x, y: p.y - lineHeight / 2 });
       editor.value = active.text;
@@ -210,7 +214,7 @@ export function boardCanvas(items: Map<string, Item>, edit: (item: Item) => void
     };
   }
 
-  navigation(canvas, view, draw, fit, {
+  const showSelection = navigation(canvas, view, draw, fit, {
     hit,
     tap,
     drag,
@@ -218,6 +222,12 @@ export function boardCanvas(items: Map<string, Item>, edit: (item: Item) => void
       tool = next;
       selected = undefined;
       draw();
+    },
+    recolor(color) {
+      const item = selected ? items.get(selected) : undefined;
+      if (item?.drawing?.kind !== "rectangle" || item.drawing.color === color) return;
+      edit({ ...item, drawing: { ...item.drawing, color } });
+      refresh();
     },
     start(brush, origin) {
       if (brush === "eraser") {

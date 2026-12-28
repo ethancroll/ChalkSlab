@@ -52,30 +52,35 @@ test("drawings sync as items and disappear only when explicitly erased", () => {
   const store = openStore(":memory:");
   try {
     const { id } = store.create();
-    const arrow = {
+    const rectangle = {
       ...note,
-      id: "arrow",
+      id: "rectangle",
       text: "",
-      drawing: { kind: "arrow", end: { x: -52, y: 40 }, handDrawn: true, color: "blue", width: 4 },
+      drawing: { kind: "rectangle", end: { x: -52, y: 40 }, color: "blue", width: 4 },
     } as const;
-    const request = { revision: 1, changes: [note, arrow] };
+    const request = { revision: 1, changes: [note, rectangle] };
     const saved = store.sync(id, request);
     expect(store.sync(id, request)).toEqual(saved);
     expect(store.list()[0]?.preview).toBe(note.text);
     expect(store.sync(id, { revision: 2, changes: [] })?.items).toEqual([
-      { ...arrow, revision: 3 },
+      { ...rectangle, revision: 3 },
     ]);
 
-    const moved = { ...arrow, x: 44, revision: 3 };
-    const next = store.sync(id, { revision: 3, changes: [moved] });
-    const stale = { ...moved, drawing: { ...arrow.drawing, handDrawn: false } };
-    const conflict = store.sync(id, { revision: 3, changes: [stale] });
-    expect(conflict?.conflicts).toEqual(["arrow"]);
+    const recolored = {
+      ...rectangle,
+      revision: 3,
+      drawing: { ...rectangle.drawing, color: "red" },
+    } as const;
+    const next = store.sync(id, { revision: 3, changes: [recolored] });
+    expect(next?.items).toEqual([{ ...recolored, revision: 4 }]);
+    const moved = { ...rectangle, x: 44, revision: 3 };
+    const conflict = store.sync(id, { revision: 3, changes: [moved] });
+    expect(conflict?.conflicts).toEqual(["rectangle"]);
     expect(conflict?.items).toEqual(next?.items);
 
-    const erased = deletion({ ...moved, revision: 4 });
+    const erased = deletion({ ...recolored, revision: 4 });
     expect(store.sync(id, { revision: 4, changes: [erased] })?.items).toEqual([
-      { id: "arrow", x: 44, y: 20, revision: 5, text: "" },
+      { id: "rectangle", x: 12, y: 20, revision: 5, text: "" },
     ]);
   } finally {
     store.close();

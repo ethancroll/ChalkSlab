@@ -1,4 +1,4 @@
-import type { Drawing, Point } from "../model";
+import type { Drawing, Point, Stroke } from "../model";
 import { type Tool, toolbar } from "./toolbar";
 import { element } from "./ui";
 
@@ -60,6 +60,7 @@ export interface Drag {
 
 interface CanvasActions<T> {
   select(tool: Tool): void;
+  recolor(color: Stroke["color"]): void;
   hit(point: Point, textOnly: boolean): T | undefined;
   tap(point: Point, edit: boolean, textOnly: boolean): void;
   drag(target: T, origin: Point): Drag;
@@ -88,7 +89,7 @@ export function navigation<T>(
   const tools = toolbar((tool) => {
     cancel();
     actions.select(tool);
-  });
+  }, actions.recolor);
   function cursor(overItem = false) {
     const { tool } = tools;
     if (tool === "pan") canvas.style.cursor = "grab";
@@ -213,4 +214,5 @@ export function navigation<T>(
     lastTap = double ? undefined : { point: end, time: event.timeStamp };
     actions.tap(view.world(end), tools.tool === "text" || !!double, tools.tool === "text");
   };
+  return tools.showSelection;
 }

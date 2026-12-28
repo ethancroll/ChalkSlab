@@ -13,7 +13,9 @@ bun run start
 
 Open [ChalkSlab](http://127.0.0.1:3000/), click **New board**, and edit **Untitled board** in the header to name it. Double-click or double-tap to create or edit a note. Press Enter for a new line and Escape or tap outside to finish. Drag a note with **Select** or **Text** to move it. Use the ChalkSlab logo to return to your boards.
 
-Choose **Pen**, **Line**, **Arrow**, or **Shaded rectangle** to draw. The toolbar expands with color and stroke width controls. Lines, arrows, and rectangles start with **Precise** edges. Choose **Hand-drawn** for a looser look. The tool stays active until you switch tools or press Escape.
+Choose **Pen**, **Line**, **Arrow**, or **Shaded rectangle** to draw. The toolbar expands with color and stroke width controls. The tool stays active until you switch tools or press Escape.
+
+To recolor a rectangle, choose **Select**, click or tap the rectangle, then choose a color in the toolbar. The outline and shading change together.
 
 Use **Select** to move a drawing. Tap or drag **Eraser** across drawings or text notes to remove whole items when you lift your finger or release the mouse. Press Escape during a stroke or erase gesture to cancel it. On touchscreens, use one finger for the active tool and two to pan or pinch to zoom.
 

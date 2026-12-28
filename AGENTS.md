@@ -27,8 +27,8 @@ ChalkSlab is a self-hosted whiteboard for quick notes and visual research. Manag
 - Use one floating toolbar that expands to show styling controls.
 - Include a freehand pen, eraser, straight lines, arrows, and shaded rectangles.
 - Erase whole strokes, shapes, and text notes.
-- Offer color and stroke width for drawings, plus edge style for lines, arrows, and rectangles.
-- Draw lines, arrows, and rectangles with clean, precise edges by default. Offer an optional hand-drawn style.
+- Offer color and stroke width for drawings. Let users change the color of a placed rectangle with Select.
+- Always draw lines, arrows, and rectangles with clean, precise edges.
 - Support pasting, moving, and resizing photos.
 
 ### Input and editing

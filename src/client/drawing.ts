@@ -22,34 +22,6 @@ export function geometry(drawing: Drawing): Geometry {
     bottom = Math.max(bottom, p.y);
   }
 
-  // Small alternating bends stay fixed across redraws, moves, and devices.
-  function edge(a: Point, b: Point, handDrawn: boolean) {
-    include(b);
-    if (!handDrawn) {
-      path.lineTo(b.x, b.y);
-      return;
-    }
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const length = Math.hypot(dx, dy);
-    const steps = Math.max(1, Math.min(60, Math.ceil(length / 84)));
-    const bend = Math.min(4, length / 10) / (length || 1);
-    for (let i = 0; i < steps; i++) {
-      const amount = bend * (i % 2 ? -0.8 : 1);
-      const control = {
-        x: a.x + (dx * (i + 0.4)) / steps - dy * amount,
-        y: a.y + (dy * (i + 0.4)) / steps + dx * amount,
-      };
-      include(control);
-      path.quadraticCurveTo(
-        control.x,
-        control.y,
-        a.x + (dx * (i + 1)) / steps,
-        a.y + (dy * (i + 1)) / steps,
-      );
-    }
-  }
-
   path.moveTo(0, 0);
   if (drawing.kind === "pen") {
     let previous = origin;
@@ -62,27 +34,20 @@ export function geometry(drawing: Drawing): Geometry {
     if (drawing.points.length) path.lineTo(previous.x, previous.y);
     else path.arc(0, 0, drawing.width / 2, 0, 2 * Math.PI);
   } else {
-    const { end, handDrawn } = drawing;
+    const { end } = drawing;
+    include(end);
     if (drawing.kind === "rectangle") {
-      const across = { x: end.x, y: 0 };
-      const down = { x: 0, y: end.y };
-      edge(origin, across, handDrawn);
-      edge(across, end, handDrawn);
-      edge(end, down, handDrawn);
-      edge(down, origin, handDrawn);
-      path.closePath();
+      path.rect(0, 0, end.x, end.y);
     } else {
-      edge(origin, end, handDrawn);
+      path.lineTo(end.x, end.y);
       if (drawing.kind === "arrow") {
         const angle = Math.atan2(end.y, end.x);
         const size = Math.min(10 + drawing.width * 2, Math.hypot(end.x, end.y) * 0.55);
         for (const side of [angle - 0.52, angle + 0.52]) {
+          const wing = { x: end.x - size * Math.cos(side), y: end.y - size * Math.sin(side) };
+          include(wing);
           path.moveTo(end.x, end.y);
-          edge(
-            end,
-            { x: end.x - size * Math.cos(side), y: end.y - size * Math.sin(side) },
-            handDrawn,
-          );
+          path.lineTo(wing.x, wing.y);
         }
       }
     }

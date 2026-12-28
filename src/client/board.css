@@ -107,7 +107,7 @@
   transform: translateX(-50%);
   display: grid;
   grid-template-areas:
-    "stroke edges"
+    "stroke stroke"
     "modes nav";
   min-width: 0;
   width: max-content;
@@ -141,17 +141,10 @@
 #navigation {
   grid-area: nav;
 }
-#edges {
-  grid-area: edges;
-}
-#stroke:not([hidden]),
-#edges:not([hidden]) {
+#stroke:not([hidden]) {
   padding-bottom: 5px;
   margin-bottom: 5px;
   border-bottom: 1px solid var(--border);
-}
-#stroke:has(+ #edges[hidden]) {
-  grid-column: 1 / -1;
 }
 #tools button {
   border: none;
@@ -190,13 +183,6 @@
   height: var(--weight);
   background: currentColor;
 }
-#edges button {
-  width: auto;
-  min-height: 36px;
-  padding: 0 7px;
-  font-size: 13px;
-  gap: 4px;
-}
 #tools svg {
   width: 22px;
   height: 22px;
@@ -205,7 +191,9 @@
   width: 53px;
   font-size: 14px;
 }
+#widths::before,
 .divider {
+  content: "";
   width: 1px;
   height: 25px;
   margin-inline: 5px;
@@ -342,25 +330,15 @@ dialog p {
   #tools:not([hidden]) {
     bottom: max(env(safe-area-inset-bottom), 10px);
     grid-template-areas:
-      "stroke stroke"
-      "edges nav"
-      "modes modes";
+      "stroke"
+      "nav"
+      "modes";
   }
   #modes .divider,
-  #edges span,
-  #edges[hidden] ~ #navigation .divider {
+  #navigation .divider {
     display: none;
   }
-  #edges[hidden] ~ #navigation {
-    grid-column: 1 / -1;
-  }
-  #edges:not([hidden]) {
-    border: 0;
-    padding: 0;
-    margin: 0;
-  }
   #modes button,
-  #edges button,
   #navigation button {
     width: min(44px, (100vw - 40px) / 8);
   }

@@ -17,7 +17,7 @@ function validDrawing(drawing: Drawing) {
     case "line":
     case "arrow":
     case "rectangle":
-      return validPoint(drawing.end) && typeof drawing.handDrawn === "boolean";
+      return validPoint(drawing.end);
     default:
       return false;
   }
