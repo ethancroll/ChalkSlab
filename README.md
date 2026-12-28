@@ -15,9 +15,11 @@ Open [ChalkSlab](http://127.0.0.1:3000/), click **New board**, and edit **Untitl
 
 Choose **Pen**, **Line**, **Arrow**, or **Shaded rectangle** to draw. The toolbar expands with color and stroke width controls. The tool stays active until you switch tools or press Escape.
 
-To recolor a rectangle, choose **Select**, click or tap the rectangle, then choose a color in the toolbar. The outline and shading change together.
+Choose **Select** and click or tap a drawing or note to change its color. The toolbar also lets you adjust stroke width for drawings or text size for notes. Choosing a new rectangle color changes its outline and shading together.
 
-Use **Select** to move a drawing. Tap or drag **Eraser** across drawings or text notes to remove whole items when you lift your finger or release the mouse. Press Escape during a stroke or erase gesture to cancel it. On touchscreens, use one finger for the active tool and two to pan or pinch to zoom.
+Drag either endpoint of a selected line or arrow to change its length and direction. Drag a corner of a selected rectangle, pen stroke, or note to resize it. Drag the item itself to move it.
+
+Tap or drag **Eraser** across drawings or text notes to remove whole items when you lift your finger or release the mouse. Press Escape during a drag to cancel it. On touchscreens, use one finger for the active tool and two to pan or pinch to zoom.
 
 The server listens on `127.0.0.1:3000` by default. Set `PORT` or `CHALKSLAB_HOST` to change the listener. Boards live in `data/chalkslab.sqlite` relative to the working directory, or at the path in `CHALKSLAB_DB`. Keep the data directory when restarting.
 

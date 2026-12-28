@@ -27,7 +27,8 @@ ChalkSlab is a self-hosted whiteboard for quick notes and visual research. Manag
 - Use one floating toolbar that expands to show styling controls.
 - Include a freehand pen, eraser, straight lines, arrows, and shaded rectangles.
 - Erase whole strokes, shapes, and text notes.
-- Offer color and stroke width for drawings. Let users change the color of a placed rectangle with Select.
+- Use Select to resize and recolor placed drawings and text notes. Offer stroke width for drawings and font size for notes.
+- Drag either endpoint of a line or arrow to resize it. Drag a corner to resize a rectangle, freehand stroke, or text note.
 - Always draw lines, arrows, and rectangles with clean, precise edges.
 - Support pasting, moving, and resizing photos.
 
@@ -90,7 +91,7 @@ Run these from the repository root. Verified with Bun 1.4.4.
 - `bun run dev` watches the server and rebuilds browser assets on refresh. `bun run start` runs without the development watcher. Both default to `http://127.0.0.1:3000/`.
 - `CHALKSLAB_DB=/tmp/chalkslab-check.sqlite PORT=34569 bun run start` runs a separate test instance on Linux or macOS. Choose a fresh database path for each manual run. Reuse that path for the restart check.
 - `bun run format` applies formatting and safe lint fixes. `bun run check` checks types, formatting, and lint without editing files.
-- `bun test` runs focused sync checks with in-memory data. Use the [manual acceptance checks](README.md#manual-acceptance-checks) for the desktop and touch workflows.
+- `bun test` runs focused sync and selection checks with in-memory data. Use the [manual acceptance checks](README.md#manual-acceptance-checks) for the desktop and touch workflows.
 
 ## Branches and pull requests
 
