@@ -14,7 +14,7 @@ ChalkSlab is a self-hosted whiteboard for quick notes and visual research. Manag
 ## Core workflows
 
 - The first working milestone covers multiple boards and two-device text sync. Use the [manual acceptance checks](README.md#manual-acceptance-checks) to verify it.
-- Open the dashboard at `/` with recent boards and a prominent **New board** button. Direct board links open the requested board immediately.
+- Open the dashboard at `/` with recent boards and a prominent **New board** button. Open a new board immediately as **Untitled board** with an editable title. Direct board links open the requested board immediately.
 - Paste several reference photos onto one board and add sizing notes alongside them. A garden planning board is a representative example.
 - Write a to-do list in one text note. Preserve line breaks and blank lines through editing, saving, reopening, and syncing.
 

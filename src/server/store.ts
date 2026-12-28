@@ -1,0 +1,123 @@
+import { Database } from "bun:sqlite";
+import {
+  type BoardSummary,
+  type Item,
+  type SyncRequest,
+  type SyncResult,
+  sameContent,
+  TITLE,
+} from "../model";
+
+const retention = 30 * 24 * 60 * 60 * 1000;
+
+interface Board {
+  revision: number;
+  historyStart: number;
+}
+
+export function openStore(filename: string) {
+  const db = new Database(filename, { create: true, strict: true });
+  db.exec(`
+    PRAGMA foreign_keys = ON;
+    PRAGMA journal_mode = WAL;
+
+    CREATE TABLE IF NOT EXISTS boards (
+      id TEXT PRIMARY KEY,
+      updatedAt INTEGER NOT NULL,
+      revision INTEGER NOT NULL,
+      historyStart INTEGER NOT NULL DEFAULT 0
+    ) STRICT;
+
+    CREATE TABLE IF NOT EXISTS items (
+      boardId TEXT NOT NULL REFERENCES boards(id),
+      id TEXT NOT NULL,
+      revision INTEGER NOT NULL,
+      x REAL NOT NULL,
+      y REAL NOT NULL,
+      text TEXT NOT NULL,
+      deletedAt INTEGER,
+      PRIMARY KEY (boardId, id)
+    ) STRICT;
+    CREATE INDEX IF NOT EXISTS changes ON items(boardId, revision);
+    CREATE INDEX IF NOT EXISTS deletions ON items(boardId, deletedAt) WHERE deletedAt IS NOT NULL;
+  `);
+
+  const recent = db.query<BoardSummary, []>(`
+    SELECT b.id, title.text AS title, b.updatedAt,
+      (SELECT substr(text, 1, 240) FROM items
+       WHERE boardId = b.id AND id != 'title' AND deletedAt IS NULL
+       ORDER BY revision DESC LIMIT 1) AS preview
+    FROM boards b JOIN items title ON title.boardId = b.id AND title.id = 'title'
+    ORDER BY b.updatedAt DESC, b.rowid DESC
+  `);
+  const board = db.query<Board, [string]>("SELECT revision, historyStart FROM boards WHERE id = ?");
+  const current = db.query<Item, [string, string]>(
+    "SELECT id, revision, x, y, text FROM items WHERE boardId = ? AND id = ?",
+  );
+  const changes = db.query<Item, [string, number]>(
+    "SELECT id, revision, x, y, text FROM items WHERE boardId = ? AND revision > ? ORDER BY revision",
+  );
+  const write = db.query(`
+    INSERT INTO items (boardId, id, revision, x, y, text, deletedAt) VALUES (?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT (boardId, id) DO UPDATE SET
+      revision = excluded.revision, x = excluded.x, y = excluded.y,
+      text = excluded.text, deletedAt = excluded.deletedAt
+  `);
+
+  const create = db.transaction(() => {
+    const id = crypto.randomUUID();
+    db.run("INSERT INTO boards (id, updatedAt, revision) VALUES (?, ?, 1)", [id, Date.now()]);
+    write.run(id, TITLE, 1, 0, 0, "Untitled board", null);
+    return { id };
+  });
+
+  const expired = db.query<{ last: number | null }, [string, number]>(
+    "SELECT max(revision) AS last FROM items WHERE boardId = ? AND deletedAt <= ?",
+  );
+  const sync = db.transaction((id: string, request: SyncRequest): SyncResult | undefined => {
+    const state = board.get(id);
+    if (!state) return;
+
+    const now = Date.now();
+    const last = expired.get(id, now - retention)?.last;
+    if (last) {
+      state.historyStart = Math.max(last, state.historyStart);
+      db.run("DELETE FROM items WHERE boardId = ? AND deletedAt <= ?", [id, now - retention]);
+      db.run("UPDATE boards SET historyStart = ? WHERE id = ?", [state.historyStart, id]);
+    }
+
+    const reset = request.revision < state.historyStart || request.revision > state.revision;
+    const since = reset ? 0 : request.revision;
+    const conflicts: string[] = [];
+    const extra: Item[] = [];
+    let revision = state.revision;
+    for (const change of request.changes) {
+      const saved = current.get(id, change.id);
+      // A retry after a lost response may already have been committed.
+      const duplicate = saved && sameContent(saved, change);
+      if (duplicate || change.revision !== (saved?.revision ?? 0)) {
+        if (!duplicate) conflicts.push(change.id);
+        // The latest version may already be behind this client's board cursor.
+        if (!saved || saved.revision <= since) {
+          extra.push(saved ?? { ...change, revision: 0, text: "" });
+        }
+        continue;
+      }
+      write.run(
+        id,
+        change.id,
+        ++revision,
+        change.x,
+        change.y,
+        change.text,
+        change.text ? null : now,
+      );
+    }
+    if (revision !== state.revision) {
+      db.run("UPDATE boards SET revision = ?, updatedAt = ? WHERE id = ?", [revision, now, id]);
+    }
+    return { revision, reset, items: changes.all(id, since).concat(extra), conflicts };
+  });
+
+  return { list: () => recent.all(), create, sync, close: () => db.close() };
+}
