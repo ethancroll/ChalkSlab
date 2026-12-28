@@ -1,18 +1,20 @@
-import { deletion, hasContent, type Item, type Point, TITLE } from "../model";
-import { geometry, hitsPath, paint } from "./drawing";
+import {
+  type Drawing,
+  defaultNoteStyle,
+  deletion,
+  hasContent,
+  type Item,
+  type Point,
+  sameContent,
+  TITLE,
+} from "../model";
+import { type Geometry, geometry, hitsPath, paint } from "./drawing";
 import { drawGesture, eraseGesture, gestureBase, newItem } from "./gestures";
+import { defaultLineHeight, measureNote, paintNote, placeEditor } from "./notes";
+import { drawSelection, handleAt, type Placed, type Target, transform } from "./selection";
 import type { Tool } from "./toolbar";
 import { element } from "./ui";
-import { type Bounds, navigation, Viewport } from "./viewport";
-
-const font = "20px Arial, sans-serif";
-const lineHeight = 28;
-
-interface Placed {
-  item: Item;
-  bounds: Bounds;
-  path?: Path2D;
-}
+import { navigation, Viewport } from "./viewport";
 
 export function boardCanvas(items: Map<string, Item>, edit: (item: Item) => void) {
   const canvas = element<HTMLCanvasElement>("canvas");
@@ -25,50 +27,25 @@ export function boardCanvas(items: Map<string, Item>, edit: (item: Item) => void
   const view = new Viewport();
   let active: Item | undefined;
   let selected: string | undefined;
-  let preview: (Point & { id: string }) | undefined;
+  let preview: Placed | undefined;
   let placed: Placed[] = [];
   let draft: Item | undefined;
   let erasing: ReadonlyMap<string, Item> | undefined;
   let tool: Tool = "select";
   const tools = element("#tools");
   const toolbarHeight = () => canvas.clientHeight - tools.offsetTop;
-  const placements = new WeakMap<Item, Placed>();
+  const paths = new WeakMap<Drawing, Geometry>();
 
   function place(item: Item): Placed {
-    if (!item.drawing) return { item, bounds: measure(item) };
-    // Unchanged strokes can reuse their path across syncs and local edits.
-    const cached = placements.get(item);
-    if (cached) return cached;
-    const { path, bounds } = geometry(item.drawing);
-    const entry = { item, path, bounds: { ...bounds, x: bounds.x + item.x, y: bounds.y + item.y } };
-    placements.set(item, entry);
-    return entry;
-  }
-
-  function measure(item: Item) {
-    ctx.font = font;
-    const lines = item.text.split("\n");
-    let width = 16;
-    for (const line of lines) width = Math.max(width, ctx.measureText(line).width);
-    return { x: item.x, y: item.y, width, height: lineHeight * lines.length };
-  }
-
-  function placeEditor(item: Item) {
-    const pos = view.screen(item);
-    const scale = Math.max(0.8, view.zoom);
-    const size = measure(item);
-    const width = Math.min(canvas.clientWidth - 24, Math.max(196, size.width * scale + 34));
-    const height = Math.min(canvas.clientHeight - 24, size.height * scale + 18);
-    const left = Math.max(12, Math.min(pos.x - 9, canvas.clientWidth - width - 12));
-    const top = Math.max(12, Math.min(pos.y - 9, canvas.clientHeight - height - 12));
-    Object.assign(editor.style, {
-      left: `${left}px`,
-      top: `${top}px`,
-      width: `${width}px`,
-      height: `${height}px`,
-      fontSize: `${20 * scale}px`,
-      lineHeight: `${lineHeight * scale}px`,
-    });
+    if (!item.drawing) return { item, bounds: measureNote(ctx, item) };
+    // A move can reuse the path. A resize creates a new drawing.
+    let shape = paths.get(item.drawing);
+    if (!shape) {
+      shape = geometry(item.drawing);
+      paths.set(item.drawing, shape);
+    }
+    const { path, bounds } = shape;
+    return { item, path, bounds: { ...bounds, x: bounds.x + item.x, y: bounds.y + item.y } };
   }
 
   function draw() {
@@ -78,37 +55,31 @@ export function boardCanvas(items: Map<string, Item>, edit: (item: Item) => void
     ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
     ctx.translate(view.x, view.y);
     ctx.scale(view.zoom, view.zoom);
-    ctx.font = font;
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = style.color;
-    ctx.strokeStyle = style.getPropertyValue("--accent");
-    ctx.lineWidth = 1.5 / view.zoom;
     const grid = 24 * view.zoom * (view.zoom < 0.12 ? 16 : view.zoom < 0.5 ? 4 : 1);
     canvas.style.backgroundSize = `${grid}px ${grid}px`;
     canvas.style.backgroundPosition = `${view.x}px ${view.y}px`;
     zoom.textContent = `${Math.round(view.zoom * 100)}%`;
-    for (const { item, path, bounds } of placed) {
+    let selection: Placed | undefined;
+    for (const entry of placed) {
+      const visible = preview?.item.id === entry.item.id ? preview : entry;
+      const { item, path } = visible;
       if (active?.id === item.id || erasing?.has(item.id)) continue;
-      const at = preview?.id === item.id ? preview : item;
-      if (item.id === (preview?.id ?? selected)) {
-        const margin = 6 / view.zoom;
-        ctx.strokeRect(
-          bounds.x + at.x - item.x - margin,
-          bounds.y + at.y - item.y - margin,
-          bounds.width + 2 * margin,
-          bounds.height + 2 * margin,
-        );
-      }
-      if (item.drawing && path) {
-        paint(ctx, style, item.drawing, path, at);
-      } else {
-        item.text.split("\n").forEach((line, index) => {
-          ctx.fillText(line, at.x, at.y + (index + 0.5) * lineHeight);
-        });
-      }
+      if (item.id === (preview?.item.id ?? selected)) selection = visible;
+      if (item.drawing && path) paint(ctx, style, item.drawing, path, item);
+      else paintNote(ctx, style, item);
+    }
+    if (selection) {
+      ctx.strokeStyle = style.getPropertyValue("--accent");
+      drawSelection(
+        ctx,
+        selection,
+        view.zoom,
+        tool === "select",
+        style.getPropertyValue("--paper"),
+      );
     }
     if (draft?.drawing) paint(ctx, style, draft.drawing, geometry(draft.drawing).path, draft);
-    if (active) placeEditor(active);
+    if (active) placeEditor(ctx, editor, view, active);
     hint.hidden = !!active || placed.length > 0 || (tool !== "select" && tool !== "text");
   }
 
@@ -126,7 +97,7 @@ export function boardCanvas(items: Map<string, Item>, edit: (item: Item) => void
     placed = [...items.values()].filter((item) => item.id !== TITLE && hasContent(item)).map(place);
     const selection = selected ? items.get(selected) : undefined;
     if (!selection || !hasContent(selection)) selected = undefined;
-    showSelection(selection?.drawing);
+    showSelection(selected && !active ? selection : undefined);
     if (active) {
       const latest = items.get(active.id);
       if (latest && !latest.drawing && (latest.text || !active.text)) {
@@ -171,32 +142,33 @@ export function boardCanvas(items: Map<string, Item>, edit: (item: Item) => void
       return (
         !textOnly && hitsPath(ctx, item.drawing, path, { x: p.x - item.x, y: p.y - item.y }, pad)
       );
-    })?.item;
+    });
   }
 
   function tap(p: Point, begin: boolean, textOnly: boolean) {
-    const note = hit(p, textOnly);
+    const note = hit(p, textOnly)?.item;
     selected = note?.id;
-    showSelection(note?.drawing);
     if (begin && !note?.drawing) {
-      active = note ?? newItem({ x: p.x, y: p.y - lineHeight / 2 });
+      active = note ?? newItem({ x: p.x, y: p.y - defaultLineHeight / 2 });
       editor.value = active.text;
       editor.hidden = false;
-      placeEditor(active);
+      placeEditor(ctx, editor, view, active);
       editor.focus({ preventScroll: true });
       editor.setSelectionRange(editor.value.length, editor.value.length);
     }
+    showSelection(active ? undefined : note);
     draw();
   }
 
-  function drag(item: Item, origin: Point) {
-    const position = (p: Point) => ({
-      x: item.x + (p.x - origin.x),
-      y: item.y + (p.y - origin.y),
-    });
+  function drag(target: Target, origin: Point) {
+    const { item } = target;
+    const zoom = view.zoom;
+    const proposal = (p: Point) =>
+      transform(target, { x: p.x - origin.x, y: p.y - origin.y }, zoom);
     return {
       move(p: Point) {
-        preview = { id: item.id, ...position(p) };
+        preview = place(proposal(p));
+        if (target.handle && !item.drawing) showSelection(preview.item);
         draw();
       },
       end(drop?: Point) {
@@ -204,10 +176,8 @@ export function boardCanvas(items: Map<string, Item>, edit: (item: Item) => void
         const base = gestureBase(item, items.get(item.id));
         if (drop && base) {
           selected = item.id;
-          const { x, y } = position(drop);
-          if (x !== item.x || y !== item.y) {
-            edit({ ...base, x, y });
-          }
+          const next = proposal(drop);
+          if (!sameContent(item, next)) edit({ ...next, revision: base.revision });
         }
         refresh();
       },
@@ -215,7 +185,16 @@ export function boardCanvas(items: Map<string, Item>, edit: (item: Item) => void
   }
 
   const showSelection = navigation(canvas, view, draw, fit, {
-    hit,
+    hit(p, textOnly, touch) {
+      if (selected && !textOnly) {
+        const entry = placed.find(({ item }) => item.id === selected);
+        if (entry) {
+          const handle = handleAt(entry, p, view.zoom, touch);
+          if (handle) return { ...entry, handle };
+        }
+      }
+      return hit(p, textOnly);
+    },
     tap,
     drag,
     select(next) {
@@ -223,10 +202,19 @@ export function boardCanvas(items: Map<string, Item>, edit: (item: Item) => void
       selected = undefined;
       draw();
     },
-    recolor(color) {
+    restyle(change) {
       const item = selected ? items.get(selected) : undefined;
-      if (item?.drawing?.kind !== "rectangle" || item.drawing.color === color) return;
-      edit({ ...item, drawing: { ...item.drawing, color } });
+      if (!item || !hasContent(item)) return;
+      let next: Item;
+      if (item.drawing) {
+        if ("fontSize" in change) return;
+        next = { ...item, drawing: { ...item.drawing, ...change } };
+      } else {
+        if ("width" in change) return;
+        next = { ...item, noteStyle: { ...(item.noteStyle ?? defaultNoteStyle), ...change } };
+      }
+      if (sameContent(item, next)) return;
+      edit(next);
       refresh();
     },
     start(brush, origin) {
@@ -235,7 +223,7 @@ export function boardCanvas(items: Map<string, Item>, edit: (item: Item) => void
           origin,
           view.zoom,
           items,
-          hit,
+          (p) => hit(p)?.item,
           (erased) => {
             erasing = erased;
             if (erased) draw();
@@ -262,7 +250,7 @@ export function boardCanvas(items: Map<string, Item>, edit: (item: Item) => void
     if (!active) return;
     active = { ...active, text: editor.value };
     edit(active);
-    placeEditor(active);
+    placeEditor(ctx, editor, view, active);
   };
   editor.onblur = () => {
     active = undefined;
@@ -276,8 +264,8 @@ export function boardCanvas(items: Map<string, Item>, edit: (item: Item) => void
       canvas.focus({ preventScroll: true });
     }
   };
-  canvas.onkeydown = (event) => {
-    if (preview) return;
+  element("#board").onkeydown = (event) => {
+    if (preview || active || event.target === editor) return;
     if ((event.key === "Delete" || event.key === "Backspace") && selected) {
       const item = items.get(selected);
       if (item) edit(deletion(item));

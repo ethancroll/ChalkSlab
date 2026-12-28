@@ -69,13 +69,18 @@
     </main>
 
     <main id="board" hidden>
-      <canvas tabindex="0" aria-label="Board canvas. Select a drawing tool or double-click or double-tap with Select to write a note. Drag with Select to move items."></canvas>
+      <canvas tabindex="0" aria-label="Board canvas. Double-click or double-tap with Select to write a note. Select an item to change its style, drag it to move it, or drag its handles to resize."></canvas>
       <textarea id="editor" wrap="off" aria-label="Note text" hidden></textarea>
       <p id="hint" hidden></p>
       <fieldset id="tools" aria-label="Board tools" hidden>
         <div id="stroke" hidden>
           <fieldset id="colors" aria-label="Color"></fieldset>
           <fieldset id="widths" aria-label="Stroke width"></fieldset>
+          <fieldset id="text-sizes" aria-label="Text size" hidden>
+            <button type="button" id="smaller" title="Decrease text size" aria-label="Decrease text size">A−</button>
+            <output id="font-size" aria-label="Font size in pixels"></output>
+            <button type="button" id="larger" title="Increase text size" aria-label="Increase text size">A+</button>
+          </fieldset>
         </div>
         <fieldset id="modes" aria-label="Tools">
           <button type="button" title="Select" aria-label="Select" data-tool="select" aria-pressed="true">

@@ -1,5 +1,6 @@
-import type { Drawing, Point, Stroke } from "../model";
-import { type Tool, toolbar } from "./toolbar";
+import type { Drawing, Point } from "../model";
+import { cursorFor, type Target } from "./selection";
+import { type StyleChange, type Tool, toolbar } from "./toolbar";
 import { element } from "./ui";
 
 export interface Bounds extends Point {
@@ -58,21 +59,21 @@ export interface Drag {
   end(drop?: Point): void;
 }
 
-interface CanvasActions<T> {
+interface CanvasActions {
   select(tool: Tool): void;
-  recolor(color: Stroke["color"]): void;
-  hit(point: Point, textOnly: boolean): T | undefined;
+  restyle(change: StyleChange): void;
+  hit(point: Point, textOnly: boolean, touch: boolean): Target | undefined;
   tap(point: Point, edit: boolean, textOnly: boolean): void;
-  drag(target: T, origin: Point): Drag;
+  drag(target: Target, origin: Point): Drag;
   start(tool: Drawing | "eraser", origin: Point): Drag;
 }
 
-export function navigation<T>(
+export function navigation(
   canvas: HTMLCanvasElement,
   view: Viewport,
   render: () => void,
   fit: () => void,
-  actions: CanvasActions<T>,
+  actions: CanvasActions,
 ) {
   const zoom = (
     scale: number,
@@ -89,12 +90,12 @@ export function navigation<T>(
   const tools = toolbar((tool) => {
     cancel();
     actions.select(tool);
-  }, actions.recolor);
-  function cursor(overItem = false) {
+  }, actions.restyle);
+  function cursor(target?: Target) {
     const { tool } = tools;
     if (tool === "pan") canvas.style.cursor = "grab";
     else if (tool === "text" || tool === "select")
-      canvas.style.cursor = overItem ? "move" : tool === "text" ? "text" : "default";
+      canvas.style.cursor = target ? cursorFor(target) : tool === "text" ? "text" : "default";
     else canvas.style.cursor = "crosshair";
   }
   window.addEventListener("keydown", (event) => {
@@ -119,7 +120,7 @@ export function navigation<T>(
   };
 
   const pointers = new Map<number, Point>();
-  let down: { screen: Point; world: Point; target?: T } | undefined;
+  let down: { screen: Point; world: Point; target?: Target } | undefined;
   let drag: Drag | undefined;
   let lastTap: { point: Point; time: number } | undefined;
   let panning = false;
@@ -137,7 +138,7 @@ export function navigation<T>(
     if (distance(down.screen, next) <= threshold) return;
     if (down.target !== undefined) {
       drag = actions.drag(down.target, down.world);
-      cursor(true);
+      cursor(down.target);
     }
     down = lastTap = undefined;
   }
@@ -159,7 +160,11 @@ export function navigation<T>(
     }
     const world = view.world(screen);
     if (tool === "select" || tool === "text") {
-      down = { screen, world, target: actions.hit(world, tool === "text") };
+      down = {
+        screen,
+        world,
+        target: actions.hit(world, tool === "text", event.pointerType === "touch"),
+      };
     } else if (tool !== "pan") {
       drag = actions.start(tool === "eraser" ? tool : tools.drawing(tool), world);
     }
@@ -169,7 +174,7 @@ export function navigation<T>(
     const next = point(event);
     if (!previous) {
       if (!pointers.size && (tools.tool === "select" || tools.tool === "text"))
-        cursor(!!actions.hit(view.world(next), tools.tool === "text"));
+        cursor(actions.hit(view.world(next), tools.tool === "text", false));
       return;
     }
     pointers.set(event.pointerId, next);
@@ -208,6 +213,10 @@ export function navigation<T>(
       return;
     }
     if (!down) return;
+    if (down.target?.handle && down.target.item.drawing) {
+      down = lastTap = undefined;
+      return;
+    }
     down = undefined;
     const double =
       lastTap && event.timeStamp - lastTap.time < 400 && distance(lastTap.point, end) < 20;

@@ -1,13 +1,17 @@
-import { type Item, TITLE } from "../model";
+import { defaultNoteStyle, type Item, TITLE } from "../model";
 import { geometry, paint } from "./drawing";
 import type { BoardState } from "./state";
 import { element } from "./ui";
 
-function version(container: HTMLElement, item: Item) {
+function version(container: HTMLElement, item: Item, showTextStyle: boolean) {
+  container.style.removeProperty("color");
   const drawing = item.drawing;
   if (!drawing) {
     container.textContent = item.text || "(Deleted)";
-    return;
+    if (!showTextStyle || !item.text) return "";
+    const { color, fontSize } = item.noteStyle ?? defaultNoteStyle;
+    container.style.color = `var(--${color})`;
+    return `${color} · ${fontSize} px`;
   }
   const canvas = document.createElement("canvas");
   canvas.width = 440;
@@ -18,7 +22,7 @@ function version(container: HTMLElement, item: Item) {
   );
   container.replaceChildren(canvas);
   const ctx = canvas.getContext("2d");
-  if (!ctx) return;
+  if (!ctx) return "";
   const { path, bounds } = geometry(drawing);
   const scale = Math.min(
     4,
@@ -31,6 +35,15 @@ function version(container: HTMLElement, item: Item) {
     x: -bounds.x - bounds.width / 2,
     y: -bounds.y - bounds.height / 2,
   });
+  if (drawing.kind === "pen" && !drawing.points.length)
+    return `${drawing.color} · ${drawing.width} px dot`;
+  const width = Math.round(bounds.width - drawing.width);
+  const height = Math.round(bounds.height - drawing.width);
+  const size =
+    drawing.kind === "arrow" || drawing.kind === "line"
+      ? `${Math.round(Math.hypot(drawing.end.x, drawing.end.y))} px long`
+      : `${width} × ${height} px`;
+  return `${drawing.color} · ${drawing.width} px stroke · ${size}`;
 }
 
 export function reviewConflict(state: BoardState, resolved: () => void) {
@@ -42,6 +55,7 @@ export function reviewConflict(state: BoardState, resolved: () => void) {
 
   const title = local.id === TITLE;
   const drawing = local.drawing || remote.drawing;
+  const styled = !!(local.noteStyle || remote.noteStyle);
   const moved = !title && (local.x !== remote.x || local.y !== remote.y);
   const position = (item: Item) =>
     moved ? `X ${item.x.toLocaleString()} · Y ${item.y.toLocaleString()}` : "";
@@ -53,13 +67,20 @@ export function reviewConflict(state: BoardState, resolved: () => void) {
     : drawing
       ? "Two versions of this drawing"
       : "Two versions of this note";
-  version(element("#local"), local);
-  version(element("#remote"), remote);
-  element("#local-position").textContent = position(local);
-  element("#remote-position").textContent = position(remote);
-  element("span", combine).textContent = moved
-    ? "Combined note at this device’s position"
-    : "Combined note";
+  for (const [side, item] of [
+    ["local", local],
+    ["remote", remote],
+  ] as const) {
+    const details = version(element(`#${side}`), item, styled);
+    element(`#${side}-position`).textContent = [position(item), details]
+      .filter(Boolean)
+      .join(" · ");
+  }
+  element("span", combine).textContent = styled
+    ? "Combined note with this device’s style and position"
+    : moved
+      ? "Combined note at this device’s position"
+      : "Combined note";
   combine.hidden = true;
   merge.hidden = title || !!drawing;
   merge.textContent = "Combine";

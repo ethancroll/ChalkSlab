@@ -1,16 +1,32 @@
-import { colors, type Drawing, type Stroke, widths } from "../model";
+import {
+  colors,
+  type Drawing,
+  defaultNoteStyle,
+  type Item,
+  maxFontSize,
+  minFontSize,
+  type NoteStyle,
+  type Stroke,
+  widths,
+} from "../model";
 import { element } from "./ui";
 
 export type Tool = "select" | "pan" | "text" | "eraser" | Drawing["kind"];
+type StrokeChange = { color: Stroke["color"] } | { width: Stroke["width"] };
+export type StyleChange = StrokeChange | { fontSize: number };
 
-export function toolbar(change: (tool: Tool) => void, recolor: (color: Stroke["color"]) => void) {
+export function toolbar(change: (tool: Tool) => void, restyle: (style: StyleChange) => void) {
   const buttons = document.querySelectorAll<HTMLButtonElement>("[data-tool]");
   const stroke = element("#stroke");
   const palette = element("#colors");
   const weights = element("#widths");
+  const textSizes = element("#text-sizes");
+  const sizeLabel = element("#font-size");
+  const smaller = element<HTMLButtonElement>("#smaller");
+  const larger = element<HTMLButtonElement>("#larger");
   let tool: Tool = "select";
-  let color: Stroke["color"] = "ink";
-  let width: Stroke["width"] = 2;
+  const brush: Stroke = { color: "ink", width: 2 };
+  let textSize = defaultNoteStyle.fontSize;
 
   function select(next: Tool) {
     tool = next;
@@ -22,43 +38,57 @@ export function toolbar(change: (tool: Tool) => void, recolor: (color: Stroke["c
   }
   for (const button of buttons) button.onclick = () => select(button.dataset.tool as Tool);
 
-  function option(group: HTMLElement, label: string, choose: () => void) {
+  function option(group: HTMLElement, label: string, patch: StrokeChange) {
     const button = document.createElement("button");
     button.type = "button";
     button.title = label;
     button.setAttribute("aria-label", label);
-    button.setAttribute("aria-pressed", String(!group.childElementCount));
     button.onclick = () => {
-      for (const other of group.children)
-        other.setAttribute("aria-pressed", String(other === button));
-      choose();
+      if (tool === "select") restyle(patch);
+      else {
+        Object.assign(brush, patch);
+        showSelection();
+      }
     };
     group.append(button);
     return button;
   }
-  const swatches = colors.map((ink) => {
-    const button = option(palette, ink.charAt(0).toUpperCase() + ink.slice(1), () => {
-      if (tool === "select") recolor(ink);
-      else color = ink;
-    });
-    button.style.setProperty("--swatch", `var(--${ink})`);
+  const swatches = colors.map((color) => {
+    const button = option(palette, color.charAt(0).toUpperCase() + color.slice(1), { color });
+    button.style.setProperty("--swatch", `var(--${color})`);
     return button;
   });
-  for (const size of widths) {
-    const button = option(weights, `Stroke width ${size}`, () => {
-      width = size;
-    });
-    button.style.setProperty("--weight", `${size}px`);
-  }
+  const strokes = widths.map((width) => {
+    const button = option(weights, `Stroke width ${width}`, { width });
+    button.style.setProperty("--weight", `${width}px`);
+    return button;
+  });
+  smaller.onclick = () => restyle({ fontSize: Math.max(minFontSize, textSize - 2) });
+  larger.onclick = () => restyle({ fontSize: Math.min(maxFontSize, textSize + 2) });
 
-  function showSelection(drawing?: Drawing) {
-    const rectangle = tool === "select" && drawing?.kind === "rectangle";
-    stroke.hidden =
-      !rectangle && (tool === "select" || tool === "pan" || tool === "text" || tool === "eraser");
-    weights.hidden = rectangle;
-    const current = rectangle ? drawing.color : color;
+  function showSelection(item?: Item) {
+    const style: Stroke | NoteStyle | undefined =
+      tool === "select"
+        ? item && (item.drawing ?? item.noteStyle ?? defaultNoteStyle)
+        : tool === "pan" || tool === "text" || tool === "eraser"
+          ? undefined
+          : brush;
+    stroke.hidden = !style;
+    if (!style) return;
     for (const [i, button] of swatches.entries()) {
-      button.setAttribute("aria-pressed", String(colors[i] === current));
+      button.setAttribute("aria-pressed", String(colors[i] === style.color));
+    }
+    weights.hidden = "fontSize" in style;
+    textSizes.hidden = "width" in style;
+    if ("fontSize" in style) {
+      textSize = style.fontSize;
+      sizeLabel.textContent = String(textSize);
+      smaller.disabled = textSize <= minFontSize;
+      larger.disabled = textSize >= maxFontSize;
+    } else {
+      for (const [i, button] of strokes.entries()) {
+        button.setAttribute("aria-pressed", String(widths[i] === style.width));
+      }
     }
   }
 
@@ -70,8 +100,8 @@ export function toolbar(change: (tool: Tool) => void, recolor: (color: Stroke["c
     },
     drawing(kind: Drawing["kind"]): Drawing {
       return kind === "pen"
-        ? { kind, color, width, points: [] }
-        : { kind, color, width, end: { x: 0, y: 0 } };
+        ? { kind, ...brush, points: [] }
+        : { kind, ...brush, end: { x: 0, y: 0 } };
     },
   };
 }
