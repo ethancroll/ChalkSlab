@@ -109,3 +109,36 @@ test("restyling a note syncs independently of its text and detects competing cha
     store.close();
   }
 });
+
+test("photo bytes are immutable, board-specific, and separate from edits", () => {
+  const store = openStore(":memory:");
+  try {
+    const { id } = store.create();
+    const other = store.create().id;
+    const file = { type: "image/png", bytes: new Uint8Array([1, 2, 3]) };
+    const item = { ...note, id: "b", text: "", photo: { id: "garden", width: 200, height: 100 } };
+    const request = { revision: 1, changes: [note, item] };
+    expect(store.savePhoto(id, "garden", file)).toBe("created");
+    expect(store.savePhoto(id, "garden", file)).toBe("duplicate");
+    expect(store.savePhoto(id, "garden", { ...file, bytes: new Uint8Array([4]) })).toBe("conflict");
+    expect(store.getPhoto(other, "garden")).toBeNull();
+    expect(store.sync(other, request)).toBeNull();
+    expect(store.sync(other, { revision: 1, changes: [] })?.items).toEqual([]);
+    expect(store.sync(id, request)?.items[1]).toEqual({ ...item, revision: 3 });
+    expect(store.list().find((board) => board.id === id)?.preview).toBe(note.text);
+    const resized = { ...item, revision: 3, photo: { ...item.photo, width: 400, height: 200 } };
+    const saved = store.sync(id, { revision: 3, changes: [resized] });
+    expect(saved?.items).toEqual([{ ...resized, revision: 4 }]);
+    const moved = { ...item, revision: 3, x: 90 };
+    const conflict = store.sync(id, { revision: 3, changes: [moved] });
+    expect(conflict?.conflicts).toEqual(["b"]);
+    expect(conflict?.items).toEqual(saved?.items);
+    expect(store.getPhoto(id, "garden")).toEqual(file);
+    const removed = deletion({ ...resized, revision: 4 });
+    expect(store.sync(id, { revision: 4, changes: [removed] })?.items).toEqual([
+      { ...removed, revision: 5 },
+    ]);
+  } finally {
+    store.close();
+  }
+});

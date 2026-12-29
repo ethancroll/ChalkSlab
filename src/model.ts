@@ -35,16 +35,24 @@ export const maxFontSize = 512;
 export type Drawing = Stroke &
   ({ kind: "pen"; points: Point[] } | { kind: "line" | "arrow" | "rectangle"; end: Point });
 
+// Only the reference and canvas dimensions travel with an item.
+export interface Photo {
+  id: string;
+  width: number;
+  height: number;
+}
+
 export interface Item extends Point {
   id: string;
   revision: number;
   text: string;
   drawing?: Drawing;
   noteStyle?: NoteStyle;
+  photo?: Photo;
 }
 
 export function hasContent(item: Item) {
-  return !!(item.text || item.drawing);
+  return !!(item.text || item.drawing || item.photo);
 }
 
 export function deletion({ id, revision, x, y }: Item): Item {
@@ -88,6 +96,9 @@ export function sameContent(a: Item, b: Item) {
     samePoint(a, b) &&
     left.color === right.color &&
     left.fontSize === right.fontSize &&
+    a.photo?.id === b.photo?.id &&
+    a.photo?.width === b.photo?.width &&
+    a.photo?.height === b.photo?.height &&
     sameDrawing(a.drawing, b.drawing)
   );
 }
