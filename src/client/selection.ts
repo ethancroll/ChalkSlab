@@ -136,9 +136,18 @@ export function transform({ item, bounds, handle }: Target, delta: Point, zoom: 
   const height = bounds.height - (drawing?.width ?? 0);
 
   if (!drawing) {
-    // Project the drag onto the diagonal to keep the glyphs proportional.
-    const style = item.noteStyle ?? defaultNoteStyle;
+    // Project onto the diagonal so notes and photos keep their proportions.
     const scale = 1 + (width * dx + height * dy) / (width ** 2 + height ** 2);
+    if (item.photo) {
+      const factor = Math.max(Math.min(1, 24 / (Math.max(width, height) * zoom)), scale);
+      return {
+        ...item,
+        x: left ? item.x + width * (1 - factor) : item.x,
+        y: top ? item.y + height * (1 - factor) : item.y,
+        photo: { ...item.photo, width: width * factor, height: height * factor },
+      };
+    }
+    const style = item.noteStyle ?? defaultNoteStyle;
     const fontSize = Math.max(
       minFontSize,
       Math.min(maxFontSize, Math.round(style.fontSize * scale)),
