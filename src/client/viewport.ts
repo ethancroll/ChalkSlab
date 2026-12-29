@@ -213,7 +213,7 @@ export function navigation(
       return;
     }
     if (!down) return;
-    if (down.target?.handle && down.target.item.drawing) {
+    if (down.target?.handle && (down.target.item.drawing || down.target.item.photo)) {
       down = lastTap = undefined;
       return;
     }
@@ -223,5 +223,5 @@ export function navigation(
     lastTap = double ? undefined : { point: end, time: event.timeStamp };
     actions.tap(view.world(end), tools.tool === "text" || !!double, tools.tool === "text");
   };
-  return tools.showSelection;
+  return tools;
 }

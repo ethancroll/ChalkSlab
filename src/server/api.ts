@@ -6,6 +6,7 @@ import {
   type NoteStyle,
   type Photo,
   type Point,
+  photoTypes,
   type SyncRequest,
   TITLE,
   widths,
@@ -102,7 +103,7 @@ export function api(store: ReturnType<typeof openStore>) {
         const { id, photoId } = request.params;
         if (!validId(photoId)) return new Response("Invalid photo ID", { status: 400 });
         const type = request.headers.get("content-type");
-        if (type !== "image/jpeg" && type !== "image/png" && type !== "image/webp")
+        if (!type || !photoTypes.includes(type))
           return new Response("Unsupported photo type", { status: 415 });
         const bytes = await request.bytes();
         const info = await new Bun.Image(bytes).metadata().catch(() => null);

@@ -86,7 +86,20 @@
       <canvas tabindex="0" aria-label="Board canvas. Double-click or double-tap with Select to write a note. Select an item to change its style, drag it to move it, or drag its handles to resize."></canvas>
       <textarea id="editor" wrap="off" aria-label="Note text" hidden></textarea>
       <p id="hint" hidden></p>
+      <input type="file" id="photo-files" aria-label="Choose photos" multiple hidden />
+      <div id="photo-error" role="alert" hidden>
+        <span></span>
+        <button type="button" aria-label="Dismiss photo error">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
       <fieldset id="tools" aria-label="Board tools" hidden>
+        <div id="photo-actions" hidden>
+          <button type="button" id="delete-photo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1.3 15h11.4L19 6m-9 4v7m4-7v7" /></svg>
+            Delete photo
+          </button>
+        </div>
         <div id="stroke" hidden>
           <details id="color-picker">
             <summary title="Change color">
@@ -129,7 +142,14 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 13 9.6-9.6a2 2 0 0 1 2.8 0l4.7 4.7a2 2 0 0 1 0 2.8L11.5 20H7.7l-4.2-4.2a2 2 0 0 1 0-2.8ZM8 8.5l7.5 7.5m-4 4H21" /></svg>
           </button>
         </fieldset>
-        <fieldset id="navigation" aria-label="Zoom">
+        <fieldset id="navigation" aria-label="Photos and zoom">
+          <button type="button" id="add-photo" aria-label="Add photos" title="Add photos">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M13 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M3 17l5-5 4 4 3-3 6 6M19 2v6m-3-3h6" />
+              <circle cx="10" cy="8.5" r="1.2" />
+            </svg>
+          </button>
+          <span class="divider"></span>
           <button type="button" id="out" title="Zoom out" aria-label="Zoom out">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
           </button>

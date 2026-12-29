@@ -35,6 +35,8 @@ export const maxFontSize = 512;
 export type Drawing = Stroke &
   ({ kind: "pen"; points: Point[] } | { kind: "line" | "arrow" | "rectangle"; end: Point });
 
+export const photoTypes = ["image/jpeg", "image/png", "image/webp"];
+
 // Only the reference and canvas dimensions travel with an item.
 export interface Photo {
   id: string;
