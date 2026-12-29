@@ -1,6 +1,6 @@
 # ChalkSlab
 
-ChalkSlab is a self-hosted whiteboard for quick notes and visual research across devices. Create multiple boards and sync text notes and drawings between devices.
+ChalkSlab is a self-hosted whiteboard for quick notes and visual research across devices. Create multiple boards and sync text notes, drawings, and photos between devices.
 
 ## Run locally
 
@@ -18,6 +18,12 @@ Choose **Pen**, **Line**, **Arrow**, or **Shaded rectangle** to draw. The toolba
 Choose **Select** and click or tap a drawing or note to change its color. The toolbar also lets you adjust stroke width for drawings or text size for notes. Choosing a new rectangle color changes its outline and shading together.
 
 Drag either endpoint of a selected line or arrow to change its length and direction. Drag a corner of a selected rectangle, pen stroke, or note to resize it. Drag the item itself to move it.
+
+Paste an image onto the canvas or choose **Add photos** to pick one or more JPEG, PNG, or WebP files. With **Select**, drag a photo to move it or drag a corner to resize it proportionally. Use **Text** to write on top of a photo. Erasing an annotation leaves the photo intact. To remove the photo, select it and choose **Delete photo** or press Delete.
+
+Moving and resizing a photo syncs its position and size without uploading the file again. ChalkSlab stores the exact bytes the browser supplies, including any embedded location or camera metadata. The clipboard or device picker may convert an image before handing it to ChalkSlab.
+
+Anyone who can reach the server can retrieve photos. Removing a photo from a board currently leaves the uploaded file in SQLite.
 
 Tap or drag **Eraser** across drawings or text notes to remove whole items when you lift your finger or release the mouse. Press Escape during a drag to cancel it. On touchscreens, use one finger for the active tool and two to pan or pinch to zoom.
 
@@ -49,9 +55,16 @@ Use a desktop and a touchscreen device connected to the same host through Tailsc
 4. Disconnect one device, edit a note, and check the warning when trying to leave. Stay on the page, reconnect, and verify that the pending edit reaches the other device.
 5. After syncing, restart the server and reopen both boards. Verify that the links still work and the saved text and blank lines are intact.
 
+### Photo checks
+
+1. Paste a reference photo on the desktop. On a touchscreen, use **Add photos** to pick several more. Check that both devices display the same photos after syncing.
+2. Move a photo and drag a corner on each device. Check the proportions, try **Zoom to fit**, and confirm that moving or resizing sends no additional photo uploads.
+3. Draw an arrow and write a sizing note over a photo. Erase the arrow and check that the photo and note remain. Use **Select** and **Delete photo** to remove a different photo.
+4. Move the same photo on both devices before either syncs. Choose a version and confirm that both devices agree. Restart the server and check that the saved board still displays the photos and annotations.
+
 ## Remaining roadmap
 
-- [ ] Add photo pasting, moving, and resizing for visual research.
+- [x] Add photo pasting, moving, and resizing for visual research.
 - [x] Add infinite canvas navigation with panning, zooming, pinch-to-zoom, and zoom to fit.
 - [x] Add a freehand pen, eraser, straight lines, arrows, and shaded rectangles.
 - [ ] Add code blocks and multiple fonts.

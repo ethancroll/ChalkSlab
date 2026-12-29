@@ -32,7 +32,8 @@ ChalkSlab is a self-hosted whiteboard for quick notes and visual research. Manag
 - Use Select to resize and recolor placed drawings and text notes. Offer stroke width for drawings and font size for notes.
 - Drag either endpoint of a line or arrow to resize it. Drag a corner to resize a rectangle, freehand stroke, or text note.
 - Always draw lines, arrows, and rectangles with clean, precise edges.
-- Support pasting, moving, and resizing photos.
+- Paste photos onto the canvas or use **Add photos** to choose one or more files from the device’s photo library. Move photos with Select and drag a corner to resize proportionally.
+- Remove a selected photo with **Delete photo** or the Delete key. Erasing annotations must leave photos intact.
 
 ### Input and editing
 
@@ -68,7 +69,7 @@ ChalkSlab is a self-hosted whiteboard for quick notes and visual research. Manag
 - Build the dashboard, toolbar, and settings with native browser APIs and no UI framework.
 - Render the board with Canvas 2D. Implement drawing, hit testing, and object selection in ChalkSlab.
 - Store each board item with its latest revision in SQLite.
-- Store photo bytes in a separate table in the same SQLite database. Board items reference the stored images. A database backup must include both board data and photos.
+- Store the original photo bytes supplied by the browser, including embedded metadata, in a separate table in the same SQLite database. Board items reference the stored images. A database backup must include both board data and photos.
 
 ## First-release sync
 
