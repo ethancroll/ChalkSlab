@@ -23,7 +23,9 @@ Paste an image onto the canvas or choose **Add photos** to pick one or more JPEG
 
 Moving and resizing a photo syncs its position and size without uploading the file again. ChalkSlab stores the exact bytes the browser supplies, including any embedded location or camera metadata. The clipboard or device picker may convert an image before handing it to ChalkSlab.
 
-Anyone who can reach the server can retrieve photos. Removing a photo from a board currently leaves the uploaded file in SQLite.
+Anyone who can reach the server can retrieve photos. ChalkSlab removes a file from SQLite after 30 consecutive days without a board item referencing it. The clock starts at upload for abandoned files or when the last item using a photo is removed. Reusing the photo cancels the countdown.
+
+The server checks for expired photos at startup and every hour, even on boards nobody opens. Older databases have no removal dates, so unused photos get a full 30 days from the first startup with cleanup enabled.
 
 Tap or drag **Eraser** across drawings or text notes to remove whole items when you lift your finger or release the mouse. Press Escape during a drag to cancel it. On touchscreens, use one finger for the active tool and two to pan or pinch to zoom.
 

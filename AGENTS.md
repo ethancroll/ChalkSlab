@@ -54,6 +54,7 @@ ChalkSlab is a self-hosted whiteboard for quick notes and visual research. Manag
 
 - Anyone who can reach the host and has a board link can use the dashboard and view, create, edit, and delete any board. The same users can manage the server, including installing updates and restoring the entire database.
 - Move deleted boards to Trash for 30 days. Anyone with board access can restore them during that window. Keep the board contents and referenced photos recoverable throughout that period.
+- Remove photo bytes from SQLite after 30 consecutive days without a board item referencing them. Count from upload for abandoned files and from removal of the last reference for previously used photos. Keep photos referenced by boards in Trash.
 - Back up the complete SQLite database before each upgrade and on demand. Keep every backup until someone explicitly deletes it. Do not schedule daily backups.
 
 ## Releases and updates
