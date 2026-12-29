@@ -9,6 +9,7 @@ import {
   sameContent,
   TITLE,
 } from "../model";
+import { photoRetention } from "./photo-retention";
 
 const retention = 30 * 24 * 60 * 60 * 1000;
 
@@ -74,6 +75,8 @@ export function openStore(filename: string) {
   for (const column of ["drawing", "noteStyle", "photo"]) {
     if (!columnExists.get(column)) db.exec(`ALTER TABLE items ADD COLUMN ${column} TEXT`);
   }
+  const unusedPhotos = photoRetention(db, retention);
+  unusedPhotos.cleanup();
 
   const recent = db.query<BoardSummary, []>(`
     SELECT b.id, title.text AS title, b.updatedAt,
@@ -92,12 +95,15 @@ export function openStore(filename: string) {
     "INSERT OR IGNORE INTO photos (boardId, id, type, bytes) VALUES (?, ?, ?, ?)",
   );
   const matches = db.query("SELECT 1 FROM photos WHERE boardId = ? AND id = ? AND bytes = ?");
-  function savePhoto(id: string, photoId: string, { type, bytes }: StoredPhoto) {
+  const savePhoto = db.transaction((id: string, photoId: string, { type, bytes }: StoredPhoto) => {
     if (!board.get(id)) return "missing";
     // Retrying an upload after a lost response must never replace an existing image.
-    if (upload.run(id, photoId, type, bytes).changes) return "created";
+    if (upload.run(id, photoId, type, bytes).changes) {
+      unusedPhotos.markUnused(id, photoId, Date.now());
+      return "created";
+    }
     return matches.get(id, photoId, bytes) ? "duplicate" : "conflict";
-  }
+  });
 
   const current = db.query<Row, [string, string]>(
     "SELECT id, revision, x, y, text, drawing, noteStyle, photo FROM items WHERE boardId = ? AND id = ?",
@@ -170,6 +176,10 @@ export function openStore(filename: string) {
         change.photo ? JSON.stringify(change.photo) : null,
         hasContent(change) ? null : now,
       );
+      if (saved?.photo?.id !== change.photo?.id) {
+        if (saved?.photo) unusedPhotos.markUnused(id, saved.photo.id, now);
+        if (change.photo) unusedPhotos.markUsed(id, change.photo.id);
+      }
     }
     if (revision !== state.revision) {
       db.run("UPDATE boards SET revision = ?, updatedAt = ? WHERE id = ?", [revision, now, id]);
@@ -187,6 +197,7 @@ export function openStore(filename: string) {
     create,
     sync,
     savePhoto,
+    cleanupPhotos: unusedPhotos.cleanup,
     getPhoto: (id: string, photoId: string) => photo.get(id, photoId),
     close: () => db.close(),
   };
