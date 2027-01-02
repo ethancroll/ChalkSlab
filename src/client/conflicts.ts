@@ -1,10 +1,19 @@
 import { defaultNoteStyle, type Item, TITLE } from "../model";
 import { geometry, paint } from "./drawing";
+import type { BoardPhotos } from "./photos";
 import type { BoardState } from "./state";
 import { element } from "./ui";
 
-function version(container: HTMLElement, item: Item, showTextStyle: boolean) {
+function version(container: HTMLElement, item: Item, showTextStyle: boolean, photos: BoardPhotos) {
   container.style.removeProperty("color");
+  if (item.photo) {
+    const { id, width, height } = item.photo;
+    const image = new Image();
+    image.src = photos.url(id);
+    image.alt = "Photo";
+    container.replaceChildren(image);
+    return `${width.toLocaleString()} × ${height.toLocaleString()} px`;
+  }
   const drawing = item.drawing;
   if (!drawing) {
     container.textContent = item.text || "(Deleted)";
@@ -46,7 +55,7 @@ function version(container: HTMLElement, item: Item, showTextStyle: boolean) {
   return `${drawing.color} · ${drawing.width} px stroke · ${size}`;
 }
 
-export function reviewConflict(state: BoardState, resolved: () => void) {
+export function reviewConflict(state: BoardState, resolved: () => void, photos: BoardPhotos) {
   const dialog = element<HTMLDialogElement>("#conflict");
   const remote = state.conflicts.values().next().value;
   if (!remote || dialog.open) return;
@@ -55,6 +64,7 @@ export function reviewConflict(state: BoardState, resolved: () => void) {
 
   const title = local.id === TITLE;
   const drawing = local.drawing || remote.drawing;
+  const photo = local.photo || remote.photo;
   const styled = !!(local.noteStyle || remote.noteStyle);
   const moved = !title && (local.x !== remote.x || local.y !== remote.y);
   const position = (item: Item) =>
@@ -64,14 +74,16 @@ export function reviewConflict(state: BoardState, resolved: () => void) {
   const merge = element("#merge");
   element("#conflict-heading").textContent = title
     ? "Two board titles"
-    : drawing
-      ? "Two versions of this drawing"
-      : "Two versions of this note";
+    : photo
+      ? "Two versions of this photo"
+      : drawing
+        ? "Two versions of this drawing"
+        : "Two versions of this note";
   for (const [side, item] of [
     ["local", local],
     ["remote", remote],
   ] as const) {
-    const details = version(element(`#${side}`), item, styled);
+    const details = version(element(`#${side}`), item, styled, photos);
     element(`#${side}-position`).textContent = [position(item), details]
       .filter(Boolean)
       .join(" · ");
@@ -82,7 +94,7 @@ export function reviewConflict(state: BoardState, resolved: () => void) {
       ? "Combined note at this device’s position"
       : "Combined note";
   combine.hidden = true;
-  merge.hidden = title || !!drawing;
+  merge.hidden = title || !!drawing || !!photo;
   merge.textContent = "Combine";
 
   const use = (chosen: Item) => {

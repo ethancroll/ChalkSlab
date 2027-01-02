@@ -1,15 +1,26 @@
 import type { SyncRequest, SyncResult } from "../model";
+import type { BoardPhotos } from "./photos";
 import type { BoardState } from "./state";
 
 export type Connection = "online" | "offline" | "missing";
 
-export function connect(id: string, state: BoardState, update: (status: Connection) => void) {
+export function connect(
+  id: string,
+  state: BoardState,
+  photos: BoardPhotos,
+  update: (status: Connection) => void,
+) {
   let flight: Promise<void> | undefined;
   let retry: SyncRequest | undefined;
   const endpoint = `/api/boards/${encodeURIComponent(id)}/sync`;
 
   async function exchange() {
+    // Slow uploads shouldn't block other edits or polling for remote changes.
+    photos.retry();
     const request = retry ?? state.request();
+    request.changes = request.changes.filter(
+      (item) => !item.photo || !photos.pending(item.photo.id),
+    );
     let result: SyncResult;
     try {
       const response = await fetch(endpoint, {

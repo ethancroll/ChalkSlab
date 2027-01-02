@@ -32,3 +32,23 @@ test("resizing a reverse-drawn rectangle keeps its opposite corner and stroke fi
     drawing: { ...item.drawing, end: { x: -96, y: -36 } },
   });
 });
+
+test("photo corners preserve the aspect ratio and anchor the opposite corner", () => {
+  const photo = { id: "garden", width: 120, height: 60 };
+  const item = { ...origin, photo };
+  const placed = { item, bounds: { x: item.x, y: item.y, width: 120, height: 60 } };
+  expect(transform(placed, { x: 30, y: -20 }, 1)).toEqual({ ...item, x: 110, y: 10 });
+  for (const handle of ["nw", "ne", "se", "sw"] as const) {
+    const left = handle.endsWith("w");
+    const top = handle.startsWith("n");
+    const resized = transform({ ...placed, handle }, { x: left ? -75 : 75, y: 0 }, 1);
+    expect(resized).toEqual({
+      ...item,
+      x: left ? 20 : 80,
+      y: top ? 0 : 30,
+      photo: { ...photo, width: 180, height: 90 },
+    });
+  }
+  const small = transform({ ...placed, handle: "se" }, { x: -200, y: -100 }, 1);
+  expect(small.photo).toEqual({ ...photo, width: 24, height: 12 });
+});

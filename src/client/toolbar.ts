@@ -18,6 +18,7 @@ export type StyleChange = StrokeChange | { fontSize: number };
 export function toolbar(change: (tool: Tool) => void, restyle: (style: StyleChange) => void) {
   const buttons = document.querySelectorAll<HTMLButtonElement>("[data-tool]");
   const stroke = element("#stroke");
+  const photoActions = element("#photo-actions");
   const picker = element<HTMLDetailsElement>("#color-picker");
   const closePicker = dismissibleMenu(picker);
   const currentColor = element("summary", picker);
@@ -72,12 +73,13 @@ export function toolbar(change: (tool: Tool) => void, restyle: (style: StyleChan
   larger.onclick = () => restyle({ fontSize: Math.min(maxFontSize, textSize + 2) });
 
   function showSelection(item?: Item) {
-    const style: Stroke | NoteStyle | undefined =
-      tool === "select"
-        ? item && (item.drawing ?? item.noteStyle ?? defaultNoteStyle)
-        : tool === "pan" || tool === "text" || tool === "eraser"
-          ? undefined
-          : brush;
+    photoActions.hidden = tool !== "select" || !item?.photo;
+    let style: Stroke | NoteStyle | undefined;
+    if (tool === "select") {
+      if (item && !item.photo) style = item.drawing ?? item.noteStyle ?? defaultNoteStyle;
+    } else if (tool !== "pan" && tool !== "text" && tool !== "eraser") {
+      style = brush;
+    }
     stroke.hidden = !style;
     if (!style) {
       picker.open = false;

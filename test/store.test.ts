@@ -109,3 +109,102 @@ test("restyling a note syncs independently of its text and detects competing cha
     store.close();
   }
 });
+
+test("photo bytes are immutable, board-specific, and separate from edits", () => {
+  const store = openStore(":memory:");
+  try {
+    const { id } = store.create();
+    const other = store.create().id;
+    const file = { type: "image/png", bytes: new Uint8Array([1, 2, 3]) };
+    const item = { ...note, id: "b", text: "", photo: { id: "garden", width: 200, height: 100 } };
+    const request = { revision: 1, changes: [note, item] };
+    expect(store.savePhoto(id, "garden", file)).toBe("created");
+    expect(store.savePhoto(id, "garden", file)).toBe("duplicate");
+    expect(store.savePhoto(id, "garden", { ...file, bytes: new Uint8Array([4]) })).toBe("conflict");
+    expect(store.getPhoto(other, "garden")).toBeNull();
+    expect(store.sync(other, request)).toBeNull();
+    expect(store.sync(other, { revision: 1, changes: [] })?.items).toEqual([]);
+    expect(store.sync(id, request)?.items[1]).toEqual({ ...item, revision: 3 });
+    expect(store.list().find((board) => board.id === id)?.preview).toBe(note.text);
+    const resized = { ...item, revision: 3, photo: { ...item.photo, width: 400, height: 200 } };
+    const saved = store.sync(id, { revision: 3, changes: [resized] });
+    expect(saved?.items).toEqual([{ ...resized, revision: 4 }]);
+    const moved = { ...item, revision: 3, x: 90 };
+    const conflict = store.sync(id, { revision: 3, changes: [moved] });
+    expect(conflict?.conflicts).toEqual(["b"]);
+    expect(conflict?.items).toEqual(saved?.items);
+    expect(store.getPhoto(id, "garden")).toEqual(file);
+    const removed = deletion({ ...resized, revision: 4 });
+    expect(store.sync(id, { revision: 4, changes: [removed] })?.items).toEqual([
+      { ...removed, revision: 5 },
+    ]);
+  } finally {
+    store.close();
+  }
+});
+
+test("abandoned uploads expire at 30 days without affecting another board's photo", () => {
+  const store = openStore(":memory:");
+  const start = Date.now();
+  const expires = start + 30 * 86400000;
+  const file = { type: "image/png", bytes: new Uint8Array([1, 2, 3]) };
+  try {
+    setSystemTime(new Date(start));
+    const abandoned = store.create().id;
+    const active = store.create().id;
+    store.savePhoto(abandoned, "garden", file);
+    store.savePhoto(active, "garden", file);
+    const item = { ...note, text: "", photo: { id: "garden", width: 200, height: 100 } };
+    store.sync(active, { revision: 1, changes: [item] });
+
+    setSystemTime(new Date(expires - 1));
+    expect(store.savePhoto(abandoned, "garden", file)).toBe("duplicate");
+    expect(store.cleanupPhotos()).toBe(0);
+    expect(store.getPhoto(abandoned, "garden")).toEqual(file);
+
+    setSystemTime(new Date(expires));
+    expect(store.cleanupPhotos()).toBe(1);
+    expect(store.getPhoto(abandoned, "garden")).toBeNull();
+    expect(store.getPhoto(active, "garden")).toEqual(file);
+    expect(store.sync(abandoned, { revision: 1, changes: [] })?.revision).toBe(1);
+  } finally {
+    setSystemTime();
+    store.close();
+  }
+});
+
+test("only the last photo reference starts the clock and reusing the photo resets it", () => {
+  const store = openStore(":memory:");
+  const start = Date.now();
+  const day = (days: number) => setSystemTime(new Date(start + days * 86400000));
+  try {
+    day(0);
+    const { id } = store.create();
+    const file = { type: "image/jpeg", bytes: new Uint8Array([4, 5]) };
+    store.savePhoto(id, "garden", file);
+    const first = { ...note, text: "", photo: { id: "garden", width: 200, height: 100 } };
+    const second = { ...first, id: "b" };
+    store.sync(id, { revision: 1, changes: [first, second] });
+    day(35);
+    store.sync(id, { revision: 3, changes: [deletion({ ...first, revision: 2 })] });
+    day(66);
+    expect(store.cleanupPhotos()).toBe(0);
+    expect(store.getPhoto(id, "garden")).toEqual(file);
+    store.sync(id, { revision: 4, changes: [deletion({ ...second, revision: 3 })] });
+
+    day(90);
+    const reused = { ...first, id: "c" };
+    expect(store.sync(id, { revision: 5, changes: [reused] })?.revision).toBe(6);
+    day(91);
+    store.sync(id, { revision: 6, changes: [{ ...note, id: "c", revision: 6 }] });
+    day(120);
+    expect(store.cleanupPhotos()).toBe(0);
+    expect(store.getPhoto(id, "garden")).toEqual(file);
+    day(121);
+    expect(store.cleanupPhotos()).toBe(1);
+    expect(store.getPhoto(id, "garden")).toBeNull();
+  } finally {
+    setSystemTime();
+    store.close();
+  }
+});

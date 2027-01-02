@@ -137,11 +137,37 @@
 #navigation {
   grid-area: zoom;
 }
-#stroke {
+#stroke,
+#photo-actions {
   grid-area: stroke;
+  text-align: center;
   padding-bottom: 6px;
   margin-bottom: 6px;
   border-bottom: 1px solid var(--line);
+}
+#tools #delete-photo {
+  width: auto;
+  padding-inline: 12px;
+}
+#photo-error:not([hidden]) {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 4px 4px 4px 14px;
+  gap: 8px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  font-size: 14px;
+}
+#photo-error button {
+  padding: 0 10px;
 }
 #tools fieldset:not([hidden]),
 #stroke:not([hidden]) {
@@ -151,7 +177,6 @@
   gap: 2px;
 }
 .divider,
-#navigation::before,
 #widths::before,
 #text-sizes::before {
   content: "";
@@ -173,10 +198,10 @@
 [data-tool="select"][aria-pressed="true"] svg {
   fill: currentColor;
 }
-#navigation button {
+#navigation button:where(:not(#add-photo)) {
   width: 38px;
 }
-#navigation svg {
+#navigation :where(button:not(#add-photo)) svg {
   width: 18px;
   height: 18px;
 }
@@ -307,7 +332,8 @@ dialog p {
   max-height: 26vh;
   background: var(--hover);
 }
-#conflict canvas {
+#conflict canvas,
+#conflict img {
   display: block;
   width: 100%;
   max-height: 16vh;
@@ -330,7 +356,7 @@ dialog p {
   border: 1px solid var(--line);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .workspace header {
     padding-inline: 14px;
     gap: 6px;
@@ -360,8 +386,7 @@ dialog p {
       "zoom"
       "modes";
   }
-  #modes .divider,
-  #navigation::before {
+  #modes .divider {
     display: none;
   }
   #modes button {

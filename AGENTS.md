@@ -32,7 +32,9 @@ ChalkSlab is a self-hosted whiteboard for quick notes and visual research. Manag
 - Use Select to resize and recolor placed drawings and text notes. Offer stroke width for drawings and font size for notes.
 - Drag either endpoint of a line or arrow to resize it. Drag a corner to resize a rectangle, freehand stroke, or text note.
 - Always draw lines, arrows, and rectangles with clean, precise edges.
-- Support pasting, moving, and resizing photos.
+- Paste photos onto the canvas or use **Add photos** to choose one or more files from the device’s photo library. Move photos with Select and drag a corner to resize proportionally.
+- Remove a selected photo with **Delete photo** or the Delete key. Erasing annotations must leave photos intact.
+- Use Ctrl+Z or Command+Z to undo photo deletions in the current board tab, most recent first. Restore the original photo, position, and size through normal sync. Keep this action keyboard-only.
 
 ### Input and editing
 
@@ -53,6 +55,7 @@ ChalkSlab is a self-hosted whiteboard for quick notes and visual research. Manag
 
 - Anyone who can reach the host and has a board link can use the dashboard and view, create, edit, and delete any board. The same users can manage the server, including installing updates and restoring the entire database.
 - Move deleted boards to Trash for 30 days. Anyone with board access can restore them during that window. Keep the board contents and referenced photos recoverable throughout that period.
+- Remove photo bytes from SQLite after 30 consecutive days without a board item referencing them. Count from upload for abandoned files and from removal of the last reference for previously used photos. Keep photos referenced by boards in Trash.
 - Back up the complete SQLite database before each upgrade and on demand. Keep every backup until someone explicitly deletes it. Do not schedule daily backups.
 
 ## Releases and updates
@@ -68,7 +71,7 @@ ChalkSlab is a self-hosted whiteboard for quick notes and visual research. Manag
 - Build the dashboard, toolbar, and settings with native browser APIs and no UI framework.
 - Render the board with Canvas 2D. Implement drawing, hit testing, and object selection in ChalkSlab.
 - Store each board item with its latest revision in SQLite.
-- Store photo bytes in a separate table in the same SQLite database. Board items reference the stored images. A database backup must include both board data and photos.
+- Store the original photo bytes supplied by the browser, including embedded metadata, in a separate table in the same SQLite database. Board items reference the stored images. A database backup must include both board data and photos.
 
 ## First-release sync
 
