@@ -21,6 +21,8 @@ Drag either endpoint of a selected line or arrow to change its length and direct
 
 Paste an image onto the canvas or choose **Add photos** to pick one or more JPEG, PNG, or WebP files. With **Select**, drag a photo to move it or drag a corner to resize it proportionally. Use **Text** to write on top of a photo. Erasing an annotation leaves the photo intact. To remove the photo, select it and choose **Delete photo** or press Delete.
 
+With the board focused, press **Ctrl+Z** or **Command+Z** to restore the last photo you deleted at its previous size and position, even after the deletion syncs. Repeat to restore earlier photos. This history stays in the current tab until you reload or leave the board. While editing a note or title, the shortcut undoes typing.
+
 Moving and resizing a photo syncs its position and size without uploading the file again. ChalkSlab stores the exact bytes the browser supplies, including any embedded location or camera metadata. The clipboard or device picker may convert an image before handing it to ChalkSlab.
 
 Anyone who can reach the server can retrieve photos. ChalkSlab removes a file from SQLite after 30 consecutive days without a board item referencing it. The clock starts at upload for abandoned files or when the last item using a photo is removed. Reusing the photo cancels the countdown.
@@ -61,7 +63,7 @@ Use a desktop and a touchscreen device connected to the same host through Tailsc
 
 1. Paste a reference photo on the desktop. On a touchscreen, use **Add photos** to pick several more. Check that both devices display the same photos after syncing.
 2. Move a photo and drag a corner on each device. Check the proportions, try **Zoom to fit**, and confirm that moving or resizing sends no additional photo uploads.
-3. Draw an arrow and write a sizing note over a photo. Erase the arrow and check that the photo and note remain. Use **Select** and **Delete photo** to remove a different photo.
+3. Draw an arrow and write a sizing note over a photo. Erase the arrow and check that the photo and note remain. Use **Select** and **Delete photo** to remove a different photo. After it disappears on both devices, press **Ctrl+Z** or **Command+Z** in the tab that deleted it. Check that both devices show it again at the same position and size.
 4. Move the same photo on both devices before either syncs. Choose a version and confirm that both devices agree. Restart the server and check that the saved board still displays the photos and annotations.
 
 ## Remaining roadmap

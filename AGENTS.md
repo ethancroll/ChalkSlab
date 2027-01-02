@@ -34,6 +34,7 @@ ChalkSlab is a self-hosted whiteboard for quick notes and visual research. Manag
 - Always draw lines, arrows, and rectangles with clean, precise edges.
 - Paste photos onto the canvas or use **Add photos** to choose one or more files from the device’s photo library. Move photos with Select and drag a corner to resize proportionally.
 - Remove a selected photo with **Delete photo** or the Delete key. Erasing annotations must leave photos intact.
+- Use Ctrl+Z or Command+Z to undo photo deletions in the current board tab, most recent first. Restore the original photo, position, and size through normal sync. Keep this action keyboard-only.
 
 ### Input and editing
 
