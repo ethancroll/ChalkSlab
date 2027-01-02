@@ -4,14 +4,13 @@ import {
   deletion,
   hasContent,
   type Item,
+  retention,
   type SyncRequest,
   type SyncResult,
   sameContent,
   TITLE,
 } from "../model";
 import { photoRetention } from "./photo-retention";
-
-const retention = 30 * 24 * 60 * 60 * 1000;
 
 interface Board {
   revision: number;

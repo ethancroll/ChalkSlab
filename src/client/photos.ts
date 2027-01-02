@@ -1,4 +1,4 @@
-import { type Item, photoTypes } from "../model";
+import { hasContent, type Item, photoTypes, retention } from "../model";
 import type { Placed } from "./selection";
 import { element } from "./ui";
 import type { Bounds, Viewport } from "./viewport";
@@ -46,11 +46,13 @@ interface Upload {
   blob: Blob;
   flight?: Promise<void>;
   failed: boolean;
+  paused?: boolean;
 }
 
 export class BoardPhotos {
   private readonly images = new Map<string, HTMLImageElement>();
   private readonly uploads = new Map<string, Upload>();
+  private deleted: { item: Item; expires: number }[] = [];
   private readonly base: string;
   preparing?: Promise<void>;
 
@@ -145,6 +147,7 @@ export class BoardPhotos {
   }
 
   private send(id: string, upload: Upload) {
+    if (upload.paused) return;
     upload.flight ??= fetch(this.url(id), {
       method: "PUT",
       body: upload.blob,
@@ -164,7 +167,7 @@ export class BoardPhotos {
   }
 
   get failed() {
-    return [...this.uploads.values()].some((upload) => upload.failed);
+    return [...this.uploads.values()].some((upload) => !upload.paused && upload.failed);
   }
 
   pending(id: string) {
@@ -175,9 +178,23 @@ export class BoardPhotos {
     return Promise.all([...this.uploads].map(([id, upload]) => this.send(id, upload)));
   }
 
-  refresh(items: Iterable<Item>, draw: () => void) {
+  rememberDeletion(item: Item) {
+    if (item.photo) this.deleted.push({ item, expires: Date.now() + retention });
+  }
+
+  undoDeletion(items: ReadonlyMap<string, Item>) {
+    while (this.deleted.length) {
+      const entry = this.deleted.pop();
+      if (!entry || entry.expires <= Date.now()) continue;
+      const current = items.get(entry.item.id);
+      // A save may have advanced the deletion's revision since the keypress.
+      if (current && !hasContent(current)) return { ...entry.item, revision: current.revision };
+    }
+  }
+
+  refresh(items: ReadonlyMap<string, Item>, draw: () => void) {
     const keep = new Set<string>();
-    for (const { photo } of items) {
+    for (const { photo } of items.values()) {
       if (!photo) continue;
       keep.add(photo.id);
       const cached = this.images.get(photo.id);
@@ -186,6 +203,19 @@ export class BoardPhotos {
       this.images.set(photo.id, image);
       image.onload = image.onerror = draw;
       image.src = this.url(photo.id);
+    }
+    // A remote restoration or an expired deletion invalidates our local undo.
+    const now = Date.now();
+    this.deleted = this.deleted.filter(({ item, expires }) => {
+      const current = items.get(item.id);
+      return expires > now && current && !hasContent(current);
+    });
+    // Pause retries while deleted, but keep unsent originals available for undo.
+    for (const [id, upload] of this.uploads) upload.paused = !keep.has(id);
+    for (const [index, { item }] of this.deleted.entries()) {
+      // Older saved photos can be fetched again without retaining every decoded image.
+      if (item.photo && (this.pending(item.photo.id) || index >= this.deleted.length - 5))
+        keep.add(item.photo.id);
     }
     for (const id of this.images.keys()) {
       if (!keep.has(id)) {

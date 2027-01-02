@@ -2,6 +2,8 @@
 // checks as notes. Other IDs are generated on the device, including offline.
 export const TITLE = "title";
 
+export const retention = 30 * 24 * 60 * 60 * 1000;
+
 export interface BoardSummary {
   id: string;
   title: string;

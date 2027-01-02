@@ -104,7 +104,7 @@ export function boardCanvas(
 
   function refresh() {
     const empty = !placed.length;
-    photos.refresh(items.values(), draw);
+    photos.refresh(items, draw);
     // Annotations stay above the photos even after a photo is moved or synced.
     placed = [...items.values()]
       .filter((item) => item.id !== TITLE && hasContent(item))
@@ -312,13 +312,33 @@ export function boardCanvas(
   };
   function removeSelection() {
     const item = selected ? items.get(selected) : undefined;
-    if (item) edit(deletion(item));
+    if (!item) return;
+    photos.rememberDeletion(item);
+    edit(deletion(item));
     selected = undefined;
+    // Keep keyboard commands on the board when the Delete photo button disappears.
+    canvas.focus({ preventScroll: true });
     refresh();
   }
   element("#delete-photo").onclick = removeSelection;
   element("#board").onkeydown = (event) => {
-    if (preview || active || event.target === editor) return;
+    if (preview || active || event.target === editor || event.isComposing || event.defaultPrevented)
+      return;
+    if (
+      (event.ctrlKey || event.metaKey) &&
+      !event.altKey &&
+      !event.shiftKey &&
+      event.key.toLowerCase() === "z"
+    ) {
+      if (draft || erasing) return;
+      const restored = photos.undoDeletion(items);
+      if (!restored) return;
+      event.preventDefault();
+      edit(restored);
+      if (tool === "select") selected = restored.id;
+      refresh();
+      return;
+    }
     if ((event.key === "Delete" || event.key === "Backspace") && selected) {
       event.preventDefault();
       removeSelection();
